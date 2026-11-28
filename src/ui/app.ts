@@ -22,24 +22,26 @@ import { measureDiode, measureOhms, type Sim } from '../sim';
 import { measureDiodeSpice, measureOhmsSpice } from '../spice/adapter';
 import { boardToCircuit } from '../spice/board';
 import { AMMETER_SHUNT, contactResistance, displayAmps, displayVolts, GENERIC_DMM, measureCapDmm, measureDiodeDmm, measureOhmsDmm, placementRng, type Reading } from '../spice/dmm';
+import { findGroundNet, getGoldenBoardData } from '../spice/reference';
 import { writeSpice } from '../spice/netlist';
 import { discoverPowerTree, type PowerTree, railVoltage } from '../spice/powertree';
 import type { PowerStateName } from '../spice/sequencer';
 import { apparentTemp, EMISSIVITY, ThermalModel } from '../thermal';
 import type { Board, Component, Scenario, Side, V2 } from '../types';
 import { runSolver, type Solver, type VerifyResult, verifyScenario } from '../verify';
-import { setContinuityBeep, setSoundEnabled, sfxBeep, sfxBlow, sfxClick, sfxCut, sfxProbe, sfxRelay, sfxSolder, sfxWin, soundEnabled } from './audio';
+import { setContinuityBeep, setSoundEnabled, sfxBeep, sfxBlow, sfxClick, sfxCut, sfxProbe, sfxRelay, sfxSolder, sfxThermalAlarm, sfxWin, soundEnabled } from './audio';
 import { type FeedbackContext, mountFeedbackForm } from './feedback';
 import { icon } from './icons';
 import { BRAND, markSvg } from './logo';
-import { BoardsModalController } from './modals/boardsModal';
-import { FeedbackModalController } from './modals/feedbackModal';
-import { HelpModalController } from './modals/helpModal';
-import { ModsModalController } from './modals/modsModal';
-import { OrderModalController } from './modals/orderModal';
-import { PartsBinModalController } from './modals/partsBinModal';
-import { ReportModalController } from './modals/reportModal';
-import { ShortcutsModalController } from './modals/shortcutsModal';
+import type { BoardsModalController } from './modals/boardsModal';
+import type { FeedbackModalController } from './modals/feedbackModal';
+import type { HelpModalController } from './modals/helpModal';
+import type { ModsModalController } from './modals/modsModal';
+import type { OrderModalController } from './modals/orderModal';
+import type { PartsBinModalController } from './modals/partsBinModal';
+import type { ReportModalController } from './modals/reportModal';
+import type { ShortcutsModalController } from './modals/shortcutsModal';
+import type { TicketsModalController } from './modals/ticketsModal';
 import { InspectPanelController } from './panels/inspectPanel';
 import { MissionPanelController } from './panels/missionPanel';
 import { StudioPanelController } from './panels/studioPanel';
@@ -169,6 +171,7 @@ export class PcbApp {
   private reworkMode: { realistic: boolean; ironTemp: number; flux: boolean } = { realistic: false, ironTemp: 350, flux: true };
   private preheatTemp = 0;
   private intermittentClock = 0;
+  private lastThermalAlarm = 0;
   private vizMode: VizMode = 'realistic';
   private dmmMode: DmmMode = 'V';
   private dmmHold = false;
@@ -202,6 +205,8 @@ export class PcbApp {
   private helpModal: HelpModalController | null = null;
   private showShortcuts = false;
   private shortcutsModal: ShortcutsModalController | null = null;
+  private showTickets = false;
+  private ticketsModal: TicketsModalController | null = null;
   private showReport = false;
   private reportModal: ReportModalController | null = null;
   private showFeedback = false;
@@ -214,6 +219,7 @@ export class PcbApp {
   private modsModal: ModsModalController | null = null;
   private showPartsBin = false;
   private partsBinModal: PartsBinModalController | null = null;
+  private modalRenderSeq = 0;
   private inspectPanel: InspectPanelController | null = null;
   private missionPanel: MissionPanelController | null = null;
   private studioPanel: StudioPanelController | null = null;
@@ -414,9 +420,35 @@ export class PcbApp {
     if (host) mountFeedbackForm(host, () => ({ error: msg }), { kind: 'bug' });
   }
 
+  private closeAllModals() {
+    this.showHelp = false;
+    this.showShortcuts = false;
+    this.showTickets = false;
+    this.showReport = false;
+    this.showFeedback = false;
+    this.showBoards = false;
+    this.showOrder = false;
+    this.showMods = false;
+    this.showPartsBin = false;
+  }
+
+  private hasOpenModal(): boolean {
+    return (
+      this.showBoards ||
+      this.showHelp ||
+      this.showFeedback ||
+      this.showMods ||
+      this.showShortcuts ||
+      this.showReport ||
+      this.showPartsBin ||
+      this.showTickets ||
+      this.showOrder
+    );
+  }
+
   private openFeedback(open = true) {
+    if (open) this.closeAllModals();
     this.showFeedback = open;
-    if (open) { this.showHelp = false; this.showBoards = false; this.showMods = false; }
     this.modalPos = [0, 0];
     this.renderModal();
   }
@@ -433,16 +465,19 @@ export class PcbApp {
     };
   }
 
-  private getFeedbackModal(): FeedbackModalController {
+  private async getFeedbackModal(): Promise<FeedbackModalController> {
     if (!this.feedbackModal) {
-      this.feedbackModal = new FeedbackModalController({
-        getModalPos: () => this.modalPos,
-        modalRootEl: this.modalRootEl,
-        getFeedbackContext: () => this.feedbackContext(),
-        onClose: () => this.openFeedback(false),
-        isSuppressModalBgClose: () => this.suppressModalBgClose,
-        resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
-      });
+      const { FeedbackModalController } = await import('./modals/feedbackModal');
+      if (!this.feedbackModal) {
+        this.feedbackModal = new FeedbackModalController({
+          getModalPos: () => this.modalPos,
+          modalRootEl: this.modalRootEl,
+          getFeedbackContext: () => this.feedbackContext(),
+          onClose: () => this.openFeedback(false),
+          isSuppressModalBgClose: () => this.suppressModalBgClose,
+          resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
+        });
+      }
     }
     return this.feedbackModal;
   }
@@ -558,6 +593,7 @@ export class PcbApp {
               <span id="lang-btn-text">${getLang() === 'pl' ? '🇵🇱 PL' : '🇬🇧 EN'}</span>
             </button>
             <button class="btn ghost icon" id="btn-creator" title="${getLang() === 'pl' ? 'Kreator płytek i baza części PCBWay/LCSC (K)' : 'Board creator & parts catalog (K)'}">${icon('grid')}</button>
+            <button class="btn ghost icon" id="btn-tickets" title="${getLang() === 'pl' ? 'Biuro Zleceń Serwisowych (T)' : 'Service Desk & Repair Tickets (T)'}">${icon('ticket')}</button>
             <button class="btn ghost icon" id="btn-report" title="${getLang() === 'pl' ? 'Raport techniczny i protokół' : 'Engineering report'}">${icon('report')}</button>
             <button class="btn ghost icon" id="btn-shortcuts" title="${getLang() === 'pl' ? 'Skróty klawiszowe (?)' : 'Keyboard shortcuts (?'}">${icon('keyboard')}</button>
             <button class="btn ghost icon" id="btn-sound" title="Sound"></button>
@@ -1439,7 +1475,7 @@ export class PcbApp {
     for (const y of ys) { lo = Math.min(lo, y); hi = Math.max(hi, y); sum += y; }
     const avg = ys.length ? sum / ys.length : 0;
     meas.textContent = ys.length
-      ? `${label} · ${timeDiv} · avg ${avg.toFixed(3)} V · p-p ${(hi - lo).toFixed(3)} V${sig && sig.freq && this.scopeMode === 'auto' ? ` · f ${fmtHz(sig.freq)}` : ''}`
+      ? `${label} · ${timeDiv} · avg ${avg.toFixed(3)} V · p-p ${(hi - lo).toFixed(3)} V${sig?.freq && this.scopeMode === 'auto' ? ` · f ${fmtHz(sig.freq)}` : ''}`
       : `${label} · ${timeDiv}`;
   }
 
@@ -1509,7 +1545,10 @@ export class PcbApp {
   /** Realistic meter reading (SPICE solvers), memoised per connectivity snapshot and probe pair. */
   private meter(mode: 'OHM' | 'DIODE' | 'CAP', a: number, b: number): Reading {
     let m = this.meterCache.get(this.conn);
-    if (!m) this.meterCache.set(this.conn, (m = new Map()));
+    if (!m) {
+      m = new Map();
+      this.meterCache.set(this.conn, m);
+    }
     const pr = this.probeRed?.pos, pb = this.probeBlack?.pos;
     const seed = `${a}-${b}-${pr?.map((v) => v.toFixed(1))}-${pb?.map((v) => v.toFixed(1))}`;
     const key = `${mode}|${seed}`;
@@ -1529,7 +1568,10 @@ export class PcbApp {
   /** Meter in series between the probes: a SPICE solve with the 10 A shunt in place (memoised). */
   private ammeterReading(a: number, b: number): Reading {
     let m = this.meterCache.get(this.conn);
-    if (!m) this.meterCache.set(this.conn, (m = new Map()));
+    if (!m) {
+      m = new Map();
+      this.meterCache.set(this.conn, m);
+    }
     const key = `AMP|${a}|${b}|${this.boot.state}|${this.ocpAmps}`;
     let r = m.get(key);
     if (!r) {
@@ -1599,6 +1641,24 @@ export class PcbApp {
       this.refreshScenarioSelect();
       sfxWin();
       this.toast(`Flag captured: ${res.flag}`, 'success');
+
+      const { completeTicket, getCurrentRank, getTicketByScenarioId, getWorkshopProfile } = await import('../tickets/tickets');
+      const ticket = getTicketByScenarioId(this.activeScenario.id);
+      if (ticket) {
+        const profileBefore = getWorkshopProfile();
+        if (!profileBefore.completedTickets[ticket.id] || profileBefore.activeTicketId === ticket.id) {
+          const { record, profile } = completeTicket(ticket.id, this.moves, 0);
+          const rank = getCurrentRank(profile.reputationScore);
+          const isPl = getLang() === 'pl';
+          const starsStr = '★'.repeat(record.stars) + '☆'.repeat(5 - record.stars);
+          this.toast(
+            isPl
+              ? `🏆 Rozliczono zlecenie ${ticket.id}: zarobek +${record.netProfit} PLN (${starsStr}, Par: ${ticket.par}/${this.moves}). Ranga: ${rank.badge} ${rank.titlePl}`
+              : `🏆 Ticket ${ticket.id} settled: net profit +${record.netProfit} CR (${starsStr}, Par: ${ticket.par}/${this.moves}). Rank: ${rank.badge} ${rank.titleEn}`,
+            'success',
+          );
+        }
+      }
     } else if (res.allPassed && res.topologyMismatch) {
       this.toast('Checks pass, but the circuit is not the reference design — a fault is still hiding in there.', 'warn');
     } else if (res.allPassed && !this.activeScenario.lock) {
@@ -1617,8 +1677,9 @@ export class PcbApp {
     const q = (id: string) => this.mount.querySelector(id)!;
 
     q('#btn-boards').addEventListener('click', () => {
-      this.showBoards = !this.showBoards;
-      if (this.showBoards) { this.showHelp = false; this.showFeedback = false; }
+      const next = !this.showBoards;
+      this.closeAllModals();
+      this.showBoards = next;
       this.modalPos = [0, 0];
       this.renderModal();
     });
@@ -1732,24 +1793,34 @@ export class PcbApp {
       this.renderUI();
     });
     q('#btn-shortcuts')?.addEventListener('click', () => {
-      this.showShortcuts = !this.showShortcuts;
-      if (this.showShortcuts) { this.showBoards = false; this.showFeedback = false; this.showHelp = false; this.showReport = false; }
+      const next = !this.showShortcuts;
+      this.closeAllModals();
+      this.showShortcuts = next;
       this.modalPos = [0, 0];
       this.renderModal();
     });
-    const openCreator = () => void this.openBoardCreator();
+    const openCreator = () => { this.closeAllModals(); this.renderModal(); void this.openBoardCreator(); };
     q('#btn-creator-main')?.addEventListener('click', openCreator);
     q('#btn-creator-open')?.addEventListener('click', openCreator);
     q('#btn-creator')?.addEventListener('click', openCreator);
 
     q('#btn-order-pcb')?.addEventListener('click', () => {
+      this.closeAllModals();
       this.showOrder = true;
       this.modalPos = [0, 0];
       this.renderModal();
     });
+    q('#btn-tickets')?.addEventListener('click', () => {
+      const next = !this.showTickets;
+      this.closeAllModals();
+      this.showTickets = next;
+      this.modalPos = [0, 0];
+      this.renderModal();
+    });
     q('#btn-report')?.addEventListener('click', () => {
-      this.showReport = !this.showReport;
-      if (this.showReport) { this.showBoards = false; this.showFeedback = false; this.showHelp = false; this.showShortcuts = false; }
+      const next = !this.showReport;
+      this.closeAllModals();
+      this.showReport = next;
       this.modalPos = [0, 0];
       this.renderModal();
     });
@@ -1759,8 +1830,9 @@ export class PcbApp {
     });
     q('#btn-feedback').addEventListener('click', () => this.openFeedback(!this.showFeedback));
     q('#btn-help').addEventListener('click', () => {
-      this.showHelp = !this.showHelp;
-      if (this.showHelp) { this.showBoards = false; this.showFeedback = false; }
+      const next = !this.showHelp;
+      this.closeAllModals();
+      this.showHelp = next;
       this.modalPos = [0, 0];
       this.renderModal();
     });
@@ -1775,7 +1847,7 @@ export class PcbApp {
         this.setTool(t);
         if (t === 'replace') {
           const selected = this.selectedCompId ? this.board.components.find((x) => x.id === this.selectedCompId) ?? null : null;
-          this.openPartsBin(selected);
+          void this.openPartsBin(selected);
         }
         if (this.mobile && this.panelOpen) this.setPanel(false); // back to the board
       });
@@ -1830,13 +1902,15 @@ export class PcbApp {
     q('#btn-more')?.addEventListener('click', () => { more.hidden = !more.hidden; this.updateTopButtons(); });
     q('#m-more-close')?.addEventListener('click', () => { more.hidden = true; });
     more.addEventListener('click', (e) => { if (e.target === more) more.hidden = true; });
-    more.querySelectorAll<HTMLButtonElement>('[data-proxy]').forEach((b) => b.addEventListener('click', () => {
-      const sel = b.dataset.proxy!;
-      // these open something else (a modal, a file picker, a fresh board): close the sheet first
-      if (sel !== '#btn-sound' && sel !== '#btn-invert-orbit') more.hidden = true;
-      q(sel)?.click();
-      this.updateTopButtons();
-    }));
+    more.querySelectorAll<HTMLButtonElement>('[data-proxy]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const sel = b.dataset.proxy!;
+        // these open something else (a modal, a file picker, a fresh board): close the sheet first
+        if (sel !== '#btn-sound' && sel !== '#btn-invert-orbit') more.hidden = true;
+        q(sel)?.click();
+        this.updateTopButtons();
+      });
+    });
     q('#m-fit')?.addEventListener('click', () => this.camera.fitBoard(this.board.w, this.board.h));
     q('#m-mode')?.addEventListener('click', () => {
       this.camera.setMode(this.camera.mode === '2d' ? '3d' : '2d');
@@ -2143,14 +2217,8 @@ export class PcbApp {
   }
 
   private onKeyDown(e: KeyboardEvent) {
-    if (e.key === 'Escape' && (this.showBoards || this.showHelp || this.showFeedback || this.showMods || this.showShortcuts || this.showReport || this.showPartsBin)) {
-      this.showBoards = false;
-      this.showHelp = false;
-      this.showFeedback = false;
-      this.showMods = false;
-      this.showShortcuts = false;
-      this.showReport = false;
-      this.showPartsBin = false;
+    if (e.key === 'Escape' && this.hasOpenModal()) {
+      this.closeAllModals();
       this.renderModal();
       return;
     }
@@ -2180,12 +2248,23 @@ export class PcbApp {
       return;
     }
     if (k === 'k') {
+      this.closeAllModals();
+      this.renderModal();
       void this.openBoardCreator();
       return;
     }
+    if (k === 't') {
+      const next = !this.showTickets;
+      this.closeAllModals();
+      this.showTickets = next;
+      this.modalPos = [0, 0];
+      this.renderModal();
+      return;
+    }
     if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
-      this.showShortcuts = !this.showShortcuts;
-      if (this.showShortcuts) { this.showBoards = false; this.showFeedback = false; this.showHelp = false; this.showReport = false; }
+      const next = !this.showShortcuts;
+      this.closeAllModals();
+      this.showShortcuts = next;
       this.modalPos = [0, 0];
       this.renderModal();
       return;
@@ -2229,7 +2308,7 @@ export class PcbApp {
       this.setTool(t.id);
       if (t.id === 'replace') {
         const selected = this.selectedCompId ? this.board.components.find((x) => x.id === this.selectedCompId) ?? null : null;
-        this.openPartsBin(selected);
+        void this.openPartsBin(selected);
       }
     }
   }
@@ -2489,7 +2568,7 @@ export class PcbApp {
 
     if (this.activeTool === 'flip180') {
       const c = hit?.kind === 'comp' || hit?.kind === 'pad' ? hit.comp : null;
-      if (c && c.state.populated) {
+      if (c?.state.populated) {
         this.pushUndo();
         c.state.reversed = !c.state.reversed;
         sfxClick();
@@ -2672,9 +2751,26 @@ export class PcbApp {
       : this.camera.side === 'F' ? 'Top' : 'Bottom';
     let pinCount = 0;
     for (const c of this.board.components) pinCount += c.pads.length;
+
+    let thermalHud = '';
+    if (this.vizMode === 'thermal' && this.thermal) {
+      const hs = this.thermal.hotspot();
+      const cs = this.thermal.coldspot();
+      const hsPart = hs.part ? ` · ${hs.part.ref}` : '';
+      thermalHud = `
+        <span class="sb-item" style="color:#ff6b4a;font-weight:600;" title="IR Hotspot: [${hs.xmm.toFixed(1)}, ${hs.ymm.toFixed(1)}] mm">
+          🔥 MAX <span class="v">${hs.T.toFixed(1)} °C${hsPart}</span>
+        </span>
+        <span class="sb-item" style="color:#60a5fa;font-weight:600;" title="IR Coldspot: [${cs.xmm.toFixed(1)}, ${cs.ymm.toFixed(1)}] mm">
+          ❄️ MIN <span class="v">${cs.T.toFixed(1)} °C</span>
+        </span>
+      `;
+    }
+
     this.hudTopEl.innerHTML = `
       <span class="sb-item"><span class="sb-dot ${this.powerOn ? 'ok' : ''}"></span>${this.powerOn ? 'Powered' : 'Unpowered'}</span>
       ${psuItem}
+      ${thermalHud}
       <span class="sb-item"><span class="v">${this.board.components.length} Comp · ${pinCount} Pins · ${this.conn.netCount} Nets</span></span>
       <span class="sb-item">Side <span class="v">${sideLabel}</span></span>
       <span class="sb-item">Cursor <span class="v">${coord} mm</span></span>
@@ -2865,6 +2961,23 @@ export class PcbApp {
       this.dmmHoldVal = null;
     }
 
+    const gndNet = findGroundNet(this.board, this.conn);
+    if (gndNet >= 0 && this.probeBlack?.net === gndNet && this.probeRed && this.probeRed.net >= 0 && this.probeRed.net !== gndNet) {
+      const redNetName = this.conn.netNames[this.probeRed.net];
+      if (redNetName) {
+        const { refs } = getGoldenBoardData(this.board);
+        const ref = refs.get(redNetName);
+        if (ref) {
+          const refLbl = getLang() === 'pl' ? 'Wzorzec' : 'Ref';
+          if (this.dmmMode === 'DIODE') {
+            sub = `${sub} · ${refLbl}: ${ref.diodeReverse.text}`;
+          } else if (this.dmmMode === 'OHM') {
+            sub = `${sub} · ${refLbl}: ${ref.resistanceToGnd.text}`;
+          }
+        }
+      }
+    }
+
     this.dmmBoxEl.innerHTML = `
       <div class="dmm-card${this.mobile && this.dmmSubFull ? ' full' : ''}" style="transform: translate3d(${this.dmmPos[0]}px, ${this.dmmPos[1]}px, 0)">
         <div class="dmm-head" title="Drag to move window">
@@ -3021,6 +3134,49 @@ export class PcbApp {
     }
     sfxClick();
     this.renderDmm();
+  }
+
+  private probeNetWithDmm(net: number) {
+    if (net < 0 || net >= this.conn.netNames.length) return;
+    const gnd = findGroundNet(this.board, this.conn);
+    const findPt = (n: number): { pt: V2; side: Side } | null => {
+      const items = this.conn.netItems[n];
+      if (!items || items.length === 0) return null;
+      const padItem = items.map((i) => this.conn.items[i]).find((it) => it.kind === 'pad') ?? this.conn.items[items[0]];
+      const side: Side = padItem.layers & 1 ? 'F' : 'B';
+      const pt: V2 = [
+        (padItem.shape.bb[0] + padItem.shape.bb[2]) / 2,
+        (padItem.shape.bb[1] + padItem.shape.bb[3]) / 2,
+      ];
+      return { pt, side };
+    };
+
+    const target = findPt(net);
+    if (!target) return;
+
+    this.activeTool = 'dmm';
+    if (this.dmmMode === 'V' && !this.powerOn) {
+      this.dmmMode = 'DIODE';
+    }
+    this.placeProbe('red', target.pt, target.side);
+
+    if (gnd >= 0 && gnd !== net) {
+      const gndTarget = findPt(gnd);
+      if (gndTarget) {
+        this.placeProbe('black', gndTarget.pt, gndTarget.side);
+      }
+    }
+
+    const isPl = getLang() === 'pl';
+    const netName = this.conn.netNames[net];
+    this.toast(
+      isPl
+        ? `Multimetr podłączony: czerwona na ${netName}, czarna na masę (GND)`
+        : `DMM connected: red on ${netName}, black on GND`,
+      'info',
+    );
+    this.renderDmm();
+    this.renderUI();
   }
 
   private renderUI() {
@@ -3300,6 +3456,9 @@ export class PcbApp {
         setFaultClass: (cls) => {
           this.faultClass = cls;
         },
+        probeNetWithDmm: (net) => {
+          this.probeNetWithDmm(net);
+        },
       });
     }
     return this.inspectPanel;
@@ -3345,7 +3504,7 @@ export class PcbApp {
         setActiveTab: (tab) => {
           this.activeTab = tab;
         },
-        exportBoardAsMod: () => void this.getModsModal().exportBoardAsMod(),
+        exportBoardAsMod: () => void this.getModsModal().then((m) => m.exportBoardAsMod()),
       });
     }
     return this.studioPanel;
@@ -3367,214 +3526,253 @@ export class PcbApp {
   }
 
   private openBoardCatalog() {
+    this.closeAllModals();
     this.showBoards = true;
-    this.showHelp = false;
-    this.showFeedback = false;
     this.modalPos = [0, 0];
     this.renderModal();
   }
 
-  private getBoardsModal(): BoardsModalController {
+  private async getBoardsModal(): Promise<BoardsModalController> {
     if (!this.boardsModal) {
-      this.boardsModal = new BoardsModalController({
-        getModalPos: () => this.modalPos,
-        modalRootEl: this.modalRootEl,
-        isMobile: () => this.mobile,
-        getScenarios: () => this.scenarios,
-        getActiveScenario: () => this.activeScenario,
-        getSolvedIds: () => this.solvedIds,
-        getModBoards: () => this.modBoards,
-        getPresetStubs: () => this.presetStubs,
-        getDemoUrls: () => this.demoUrls,
-        hasVideo: (id) => Boolean(this.videos[id]),
-        getModFailedCount: () => this.modResult.failed.length,
-        openScenario: (idx) => this.openScenario(idx),
-        openBoardCreator: () => this.openBoardCreator(),
-        createBlankBoard: () => this.createBlankBoard(),
-        openMods: () => {
-          this.showBoards = false;
-          this.showMods = true;
-          this.renderModal();
-        },
-        importBoard: () => this.fileInputEl.click(),
-        esc: (s) => this.esc(s),
-        onClose: () => {
-          this.showBoards = false;
-          this.renderModal();
-        },
-        isSuppressModalBgClose: () => this.suppressModalBgClose,
-        resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
-      });
+      const { BoardsModalController } = await import('./modals/boardsModal');
+      if (!this.boardsModal) {
+        this.boardsModal = new BoardsModalController({
+          getModalPos: () => this.modalPos,
+          modalRootEl: this.modalRootEl,
+          isMobile: () => this.mobile,
+          getScenarios: () => this.scenarios,
+          getActiveScenario: () => this.activeScenario,
+          getSolvedIds: () => this.solvedIds,
+          getModBoards: () => this.modBoards,
+          getPresetStubs: () => this.presetStubs,
+          getDemoUrls: () => this.demoUrls,
+          hasVideo: (id) => Boolean(this.videos[id]),
+          getModFailedCount: () => this.modResult.failed.length,
+          openScenario: (idx) => this.openScenario(idx),
+          openBoardCreator: () => this.openBoardCreator(),
+          createBlankBoard: () => this.createBlankBoard(),
+          openMods: () => {
+            this.closeAllModals();
+            this.showMods = true;
+            this.renderModal();
+          },
+          importBoard: () => this.fileInputEl.click(),
+          esc: (s) => this.esc(s),
+          onClose: () => {
+            this.showBoards = false;
+            this.renderModal();
+          },
+          isSuppressModalBgClose: () => this.suppressModalBgClose,
+          resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
+        });
+      }
     }
     return this.boardsModal;
   }
 
-  private getModsModal(): ModsModalController {
+  private async getModsModal(): Promise<ModsModalController> {
     if (!this.modsModal) {
-      this.modsModal = new ModsModalController({
-        getModalPos: () => this.modalPos,
-        modalRootEl: this.modalRootEl,
-        getModResult: () => this.modResult,
-        getModBoards: () => this.modBoards,
-        getScenarios: () => this.scenarios,
-        getActiveScenario: () => this.activeScenario,
-        getBoard: () => this.board,
-        getBundledIds: () => this.bundledIds,
-        openScenario: (idx) => this.openScenario(idx),
-        installModFile: (f) => this.installModFile(f),
-        loadMods: () => this.loadMods(),
-        refreshScenarioSelect: () => this.refreshScenarioSelect(),
-        openBoards: () => {
-          this.showMods = false;
-          this.showBoards = true;
-          this.renderModal();
-        },
-        toast: (msg, kind) => this.toast(msg, kind),
-        esc: (s) => this.esc(s),
-        onClose: () => {
-          this.showMods = false;
-          this.renderModal();
-        },
-        isSuppressModalBgClose: () => this.suppressModalBgClose,
-        resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
-      });
+      const { ModsModalController } = await import('./modals/modsModal');
+      if (!this.modsModal) {
+        this.modsModal = new ModsModalController({
+          getModalPos: () => this.modalPos,
+          modalRootEl: this.modalRootEl,
+          getModResult: () => this.modResult,
+          getModBoards: () => this.modBoards,
+          getScenarios: () => this.scenarios,
+          getActiveScenario: () => this.activeScenario,
+          getBoard: () => this.board,
+          getBundledIds: () => this.bundledIds,
+          openScenario: (idx) => this.openScenario(idx),
+          installModFile: (f) => this.installModFile(f),
+          loadMods: () => this.loadMods(),
+          refreshScenarioSelect: () => this.refreshScenarioSelect(),
+          openBoards: () => {
+            this.closeAllModals();
+            this.showBoards = true;
+            this.renderModal();
+          },
+          toast: (msg, kind) => this.toast(msg, kind),
+          esc: (s) => this.esc(s),
+          onClose: () => {
+            this.showMods = false;
+            this.renderModal();
+          },
+          isSuppressModalBgClose: () => this.suppressModalBgClose,
+          resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
+        });
+      }
     }
     return this.modsModal;
   }
 
-  private getPartsBinModal(): PartsBinModalController {
+  private async getPartsBinModal(): Promise<PartsBinModalController> {
     if (!this.partsBinModal) {
-      this.partsBinModal = new PartsBinModalController({
-        getBoard: () => this.board,
-        getModalPos: () => this.modalPos,
-        modalRootEl: this.modalRootEl,
-        toast: (msg, kind) => this.toast(msg, kind),
-        esc: (s) => this.esc(s),
-        pushUndo: () => this.pushUndo(),
-        recompute: (rebuild) => this.recompute(rebuild),
-        onClose: () => {
-          this.showPartsBin = false;
-          this.renderModal();
-        },
-        onPartReplaced: () => {
-          if (this.activeTab === 'inspect') this.renderInspectTab();
-          this.renderUI();
-        },
-        isSuppressModalBgClose: () => this.suppressModalBgClose,
-        resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
-      });
+      const { PartsBinModalController } = await import('./modals/partsBinModal');
+      if (!this.partsBinModal) {
+        this.partsBinModal = new PartsBinModalController({
+          getBoard: () => this.board,
+          getModalPos: () => this.modalPos,
+          modalRootEl: this.modalRootEl,
+          toast: (msg, kind) => this.toast(msg, kind),
+          esc: (s) => this.esc(s),
+          pushUndo: () => this.pushUndo(),
+          recompute: (rebuild) => this.recompute(rebuild),
+          onClose: () => {
+            this.showPartsBin = false;
+            this.renderModal();
+          },
+          onPartReplaced: () => {
+            if (this.activeTab === 'inspect') this.renderInspectTab();
+            this.renderUI();
+          },
+          isSuppressModalBgClose: () => this.suppressModalBgClose,
+          resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
+        });
+      }
     }
     return this.partsBinModal;
   }
 
-  private openPartsBin(targetComp: Component | null = null) {
-    this.getPartsBinModal().open(targetComp);
+  private async openPartsBin(targetComp: Component | null = null): Promise<void> {
+    this.closeAllModals();
     this.showPartsBin = true;
-    this.showBoards = false;
-    this.showHelp = false;
-    this.showFeedback = false;
-    this.showMods = false;
-    this.showShortcuts = false;
-    this.showReport = false;
     this.modalPos = [0, 0];
-    this.renderModal();
+    const seq = ++this.modalRenderSeq;
+    const mod = await this.getPartsBinModal();
+    if (seq !== this.modalRenderSeq || !this.showPartsBin) return;
+    mod.open(targetComp);
+    this.updateModalButtons();
+    void mod.render();
   }
 
-  private renderModal() {
+  private updateModalButtons() {
     this.mount.querySelector('#btn-boards')?.classList.toggle('active', this.showBoards);
     this.mount.querySelector('#btn-feedback')?.classList.toggle('active', this.showFeedback);
     this.mount.querySelector('#btn-order-pcb')?.classList.toggle('active', this.showOrder);
-    if (this.showOrder) {
-      void this.getOrderModal().render();
-      return;
-    }
-    if (this.showPartsBin) {
-      void this.getPartsBinModal().render();
-      return;
-    }
-    if (this.showBoards) {
-      this.getBoardsModal().render();
-      return;
-    }
-    if (this.showMods) {
-      this.getModsModal().render();
-      return;
-    }
-    if (this.showFeedback) {
-      this.getFeedbackModal().render();
-      return;
-    }
-    if (this.showShortcuts) {
-      this.getShortcutsModal().render();
-      return;
-    }
-    if (this.showReport) {
-      this.getReportModal().render();
-      return;
-    }
-    if (!this.showHelp) {
+    this.mount.querySelector('#btn-tickets')?.classList.toggle('active', this.showTickets);
+  }
+
+  private renderModal() {
+    this.updateModalButtons();
+    const active: [() => boolean, () => Promise<{ render(): void | Promise<void> }>][] = [
+      [() => this.showTickets, () => this.getTicketsModal()],
+      [() => this.showOrder, () => this.getOrderModal()],
+      [() => this.showPartsBin, () => this.getPartsBinModal()],
+      [() => this.showBoards, () => this.getBoardsModal()],
+      [() => this.showMods, () => this.getModsModal()],
+      [() => this.showFeedback, () => this.getFeedbackModal()],
+      [() => this.showShortcuts, () => this.getShortcutsModal()],
+      [() => this.showReport, () => this.getReportModal()],
+      [() => this.showHelp, () => this.getHelpModal()],
+    ];
+    const match = active.find(([isOn]) => isOn());
+    const seq = ++this.modalRenderSeq;
+    if (!match) {
       this.modalRootEl.innerHTML = '';
       return;
     }
-    this.getHelpModal().render();
+    const [stillOn, load] = match;
+    void load().then((mod) => {
+      if (seq === this.modalRenderSeq && stillOn()) void mod.render();
+    });
   }
 
-  private getHelpModal(): HelpModalController {
+  private async getHelpModal(): Promise<HelpModalController> {
     if (!this.helpModal) {
-      this.helpModal = new HelpModalController({
-        getModalPos: () => this.modalPos,
-        modalRootEl: this.modalRootEl,
-        txt: (html) => this.txt(html),
-        onOpenFeedback: () => this.openFeedback(true),
-        onClose: () => {
-          this.showHelp = false;
-          this.renderModal();
-        },
-        isSuppressModalBgClose: () => this.suppressModalBgClose,
-        resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
-      });
+      const { HelpModalController } = await import('./modals/helpModal');
+      if (!this.helpModal) {
+        this.helpModal = new HelpModalController({
+          getModalPos: () => this.modalPos,
+          modalRootEl: this.modalRootEl,
+          txt: (html) => this.txt(html),
+          onOpenFeedback: () => this.openFeedback(true),
+          onClose: () => {
+            this.showHelp = false;
+            this.renderModal();
+          },
+          isSuppressModalBgClose: () => this.suppressModalBgClose,
+          resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
+        });
+      }
     }
     return this.helpModal;
   }
 
-  private getShortcutsModal(): ShortcutsModalController {
+  private async getShortcutsModal(): Promise<ShortcutsModalController> {
     if (!this.shortcutsModal) {
-      this.shortcutsModal = new ShortcutsModalController({
-        getModalPos: () => this.modalPos,
-        modalRootEl: this.modalRootEl,
-        onClose: () => {
-          this.showShortcuts = false;
-          this.renderModal();
-        },
-      });
+      const { ShortcutsModalController } = await import('./modals/shortcutsModal');
+      if (!this.shortcutsModal) {
+        this.shortcutsModal = new ShortcutsModalController({
+          getModalPos: () => this.modalPos,
+          modalRootEl: this.modalRootEl,
+          onClose: () => {
+            this.showShortcuts = false;
+            this.renderModal();
+          },
+        });
+      }
     }
     return this.shortcutsModal;
   }
 
-  private getReportModal(): ReportModalController {
+  private async getReportModal(): Promise<ReportModalController> {
     if (!this.reportModal) {
-      this.reportModal = new ReportModalController({
-        getScenario: () => this.activeScenario,
-        getBoard: () => this.board,
-        getModalPos: () => this.modalPos,
-        modalRootEl: this.modalRootEl,
-        isSolved: () => this.solvedIds.has(this.activeScenario.id),
-        getMoves: () => this.moves,
-        isPowerOn: () => this.powerOn,
-        getPsuInject: () => this.psuInject ? { volts: this.psuInject.volts, amps: this.psuInject.amps } : null,
-        getRevealedFlag: () => this.revealedFlag,
-        getOcpAmps: () => this.ocpAmps,
-        getSolver: () => this.solver,
-        getProbeRed: () => this.probeRed ? { net: this.probeRed.net, label: this.probeRed.label } : null,
-        getProbeBlack: () => this.probeBlack ? { net: this.probeBlack.net, label: this.probeBlack.label } : null,
-        esc: (s) => this.esc(s),
-        onClose: () => {
-          this.showReport = false;
-          this.renderModal();
-        },
-      });
+      const { ReportModalController } = await import('./modals/reportModal');
+      if (!this.reportModal) {
+        this.reportModal = new ReportModalController({
+          getScenario: () => this.activeScenario,
+          getBoard: () => this.board,
+          getModalPos: () => this.modalPos,
+          modalRootEl: this.modalRootEl,
+          isSolved: () => this.solvedIds.has(this.activeScenario.id),
+          getMoves: () => this.moves,
+          isPowerOn: () => this.powerOn,
+          getPsuInject: () => this.psuInject ? { volts: this.psuInject.volts, amps: this.psuInject.amps } : null,
+          getRevealedFlag: () => this.revealedFlag,
+          getOcpAmps: () => this.ocpAmps,
+          getSolver: () => this.solver,
+          getProbeRed: () => this.probeRed ? { net: this.probeRed.net, label: this.probeRed.label } : null,
+          getProbeBlack: () => this.probeBlack ? { net: this.probeBlack.net, label: this.probeBlack.label } : null,
+          esc: (s) => this.esc(s),
+          onClose: () => {
+            this.showReport = false;
+            this.renderModal();
+          },
+        });
+      }
     }
     return this.reportModal;
+  }
+
+  private async getTicketsModal(): Promise<TicketsModalController> {
+    if (!this.ticketsModal) {
+      const { TicketsModalController } = await import('./modals/ticketsModal');
+      if (!this.ticketsModal) {
+        this.ticketsModal = new TicketsModalController({
+          getModalPos: () => this.modalPos,
+          modalRootEl: this.modalRootEl,
+          openScenarioById: async (scenarioId: string) => {
+            const idx = this.scenarios.findIndex((x) => x.id === scenarioId);
+            if (idx >= 0) {
+              await this.openScenario(idx);
+              this.refreshScenarioSelect();
+            } else {
+              this.toast(getLang() === 'pl' ? `Nie znaleziono scenariusza: ${scenarioId}` : `Scenario not found: ${scenarioId}`, 'warn');
+            }
+          },
+          esc: (s) => this.esc(s),
+          onClose: () => {
+            this.showTickets = false;
+            this.renderModal();
+          },
+          toast: (msg, kind) => this.toast(msg, kind),
+          isSuppressModalBgClose: () => this.suppressModalBgClose,
+          resetSuppressModalBgClose: () => { this.suppressModalBgClose = false; },
+        });
+      }
+    }
+    return this.ticketsModal;
   }
 
 
@@ -3593,21 +3791,24 @@ export class PcbApp {
     }).show();
   }
 
-  private getOrderModal(): OrderModalController {
+  private async getOrderModal(): Promise<OrderModalController> {
     if (!this.orderModal) {
-      this.orderModal = new OrderModalController({
-        getBoard: () => this.board,
-        getScenario: () => this.activeScenario,
-        getModalPos: () => this.modalPos,
-        modalRootEl: this.modalRootEl,
-        toast: (msg, kind) => this.toast(msg, kind),
-        exportSpice: () => this.exportSpice(),
-        esc: (s) => this.esc(s),
-        onClose: () => {
-          this.showOrder = false;
-          this.renderModal();
-        },
-      });
+      const { OrderModalController } = await import('./modals/orderModal');
+      if (!this.orderModal) {
+        this.orderModal = new OrderModalController({
+          getBoard: () => this.board,
+          getScenario: () => this.activeScenario,
+          getModalPos: () => this.modalPos,
+          modalRootEl: this.modalRootEl,
+          toast: (msg, kind) => this.toast(msg, kind),
+          exportSpice: () => this.exportSpice(),
+          esc: (s) => this.esc(s),
+          onClose: () => {
+            this.showOrder = false;
+            this.renderModal();
+          },
+        });
+      }
     }
     return this.orderModal;
   }
@@ -3662,6 +3863,13 @@ export class PcbApp {
         while (this.scopeRoll.length && this.scopeRoll[0].t < t - 12) this.scopeRoll.shift();
       }
       if (!this.powerOn && !this.boot.history.length) { this.psuClock += dt; if (this.psuClock >= 0.1) { this.psuClock = 0; this.renderScope(); } }
+    }
+    if (this.vizMode === 'thermal' && this.powerOn && this.thermal) {
+      const nowSec = performance.now() / 1000;
+      if (this.thermal.maxTemp() > 85 && nowSec - this.lastThermalAlarm > 4.5) {
+        this.lastThermalAlarm = nowSec;
+        sfxThermalAlarm();
+      }
     }
     this.camera.tick(dt);
     const tutSteps = this.tutorialOpen ? getTutorialSteps(this.activeScenario.id) : null;

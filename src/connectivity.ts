@@ -187,6 +187,8 @@ export function buildConnectivity(board: Board): Conn {
     netItems[k].push(i);
   }
   const netNames: string[] = netItems.map((list, k) => {
+    for (const i of list) if (items[i].net && /^(GND|GROUND|0V|VSS)$/i.test(items[i].net)) return items[i].net!;
+    for (const i of list) if (items[i].net && /(GND|GROUND|0V|VSS)/i.test(items[i].net)) return items[i].net!;
     for (const i of list) if (items[i].net) return items[i].net!;
     for (const i of list) {
       const it = items[i];

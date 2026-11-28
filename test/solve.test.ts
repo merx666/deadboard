@@ -61,7 +61,7 @@ function tutCheckState(
 
 async function run() {
   const scenarios = await builtinScenarios();
-  assertEq(scenarios.length, 12, 'Expected 12 built-in scenarios');
+  assertEq(scenarios.length, 17, 'Expected 17 built-in scenarios');
 
   for (const id of TUTORIAL_SCENARIO_IDS) {
     const steps = getTutorialSteps(id);
@@ -312,6 +312,116 @@ async function run() {
     const after = await verifyScenario(sc);
     assertEq(after.allPassed, true);
     assertEq(after.flag, 'PCB{d13s3l_3cu_5v_s3ns0r_r41l_r3st0r3d}');
+  }
+
+  // 4f. ESP32 DevKit: 3.3V Rail Short Circuit
+  {
+    const sc = structuredClone(scenarios.find((s) => s.id === 'builtin-esp32-ldo-short')!);
+    const before = await verifyScenario(sc);
+    assertEq(before.allPassed, false, 'Faulted ESP32 should fail initially');
+    assertEq(before.flag, null);
+
+    // Remove solder bridge blob on Back at [50, 30] under C2_OUT
+    const hit = pickAt(sc.board, [50, 30], 'B');
+    assert(hit && hit.kind === 'blob', 'Expected short blob on back of ESP32 C2_OUT');
+    removeBlob(sc.board, hit.blob);
+
+    // Replace blown fuse F1 (0.5A)
+    const f1 = sc.board.components.find((c) => c.ref === 'F1')!;
+    installPart(f1, { value: 0.5 });
+
+    const after = await verifyScenario(sc);
+    assertEq(after.allPassed, true, `ESP32 should pass after repairs: ${JSON.stringify(after.results)}`);
+    assertEq(after.flag, 'PCB{3sp32_3v3_sh0rt_c4p_f1x3d_ok}');
+  }
+
+  // 4g. Arduino Uno R3: Dead Over USB
+  {
+    const sc = structuredClone(scenarios.find((s) => s.id === 'builtin-arduino-polyfuse')!);
+    const before = await verifyScenario(sc);
+    assertEq(before.allPassed, false, 'Faulted Arduino Uno should fail initially');
+    assertEq(before.flag, null);
+
+    // Reflow cold solder joint on D1_M7
+    const d1 = sc.board.components.find((c) => c.ref === 'D1_M7')!;
+    toggleCold(d1, 0);
+
+    // Replace blown fuse F1_500MA (0.5A)
+    const f1 = sc.board.components.find((c) => c.ref === 'F1_500MA')!;
+    installPart(f1, { value: 0.5 });
+
+    const after = await verifyScenario(sc);
+    assertEq(after.allPassed, true, `Arduino Uno should pass after repairs: ${JSON.stringify(after.results)}`);
+    assertEq(after.flag, 'PCB{4rdu1n0_un0_usb_p0lyfus3_r3st0r3d}');
+  }
+
+  // 4h. MacBook Pro: PPBUS_G3H Short Circuit
+  {
+    const sc = structuredClone(scenarios.find((s) => s.id === 'builtin-laptop-ppbus-short')!);
+    const before = await verifyScenario(sc);
+    assertEq(before.allPassed, false, 'Faulted MacBook logic board should fail initially');
+    assertEq(before.flag, null);
+
+    // Remove solder bridge blob on Back under C7050
+    const hit = pickAt(sc.board, [44, 12], 'B');
+    assert(hit && hit.kind === 'blob', 'Expected short blob under MacBook C7050');
+    removeBlob(sc.board, hit.blob);
+
+    // Replace cracked C7050
+    const c7050 = sc.board.components.find((c) => c.ref === 'C7050')!;
+    installPart(c7050, { value: 10e6 });
+
+    // Replace blown fuse F7000 (3A)
+    const f7000 = sc.board.components.find((c) => c.ref === 'F7000')!;
+    installPart(f7000, { value: 3.0 });
+
+    const after = await verifyScenario(sc);
+    assertEq(after.allPassed, true, `MacBook should pass after repairs: ${JSON.stringify(after.results)}`);
+    assertEq(after.flag, 'PCB{ppbus_g3h_cr4ck3d_mlcc_r3pl4c3d}');
+  }
+
+  // 4i. GPU Desktop: 12V PCIe High-Side MOSFET Short
+  {
+    const sc = structuredClone(scenarios.find((s) => s.id === 'builtin-gpu-vcore-short')!);
+    const before = await verifyScenario(sc);
+    assertEq(before.allPassed, false, 'Faulted GPU should fail initially');
+    assertEq(before.flag, null);
+
+    // Remove solder bridge blob on Back under DrMOS stage
+    const hit = pickAt(sc.board, [38, 23], 'B');
+    assert(hit && hit.kind === 'blob', 'Expected short blob on GPU VRM');
+    removeBlob(sc.board, hit.blob);
+
+    // Replace shorted DrMOS Q_DRMOS_TOP
+    const qTop = sc.board.components.find((c) => c.ref === 'Q_DRMOS_TOP')!;
+    installPart(qTop, { value: 1050 });
+
+    // Replace blown fuse F_PCIE (10A)
+    const fPcie = sc.board.components.find((c) => c.ref === 'F_PCIE')!;
+    installPart(fPcie, { value: 10.0 });
+
+    const after = await verifyScenario(sc);
+    assertEq(after.allPassed, true, `GPU should pass after repairs: ${JSON.stringify(after.results)}`);
+    assertEq(after.flag, 'PCB{gpu_drm0s_vrm_sh0rt_c1rcu1t_s0lv3d}');
+  }
+
+  // 4j. Smartphone Data Recovery: Corroded VDD_MAIN
+  {
+    const sc = structuredClone(scenarios.find((s) => s.id === 'builtin-phone-recovery')!);
+    const before = await verifyScenario(sc);
+    assertEq(before.allPassed, false, 'Faulted phone should fail initially');
+    assertEq(before.flag, null);
+
+    // Reflow cold joint on R0500_SENSE
+    const rSense = sc.board.components.find((c) => c.ref === 'R0500_SENSE')!;
+    toggleCold(rSense, 0);
+
+    // Bridge corroded trace at [42, 24]
+    addBlob(sc.board, [42, 24], 'F', 0.9);
+
+    const after = await verifyScenario(sc);
+    assertEq(after.allPassed, true, `Phone should pass after repairs: ${JSON.stringify(after.results)}`);
+    assertEq(after.flag, 'PCB{sm4rtph0n3_d4t4_r3c0v3ry_succ3ss}');
   }
 
   // 5. Serialization + URL Pack/Unpack round-trip

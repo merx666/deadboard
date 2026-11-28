@@ -280,10 +280,58 @@ export class ThermalModel {
     for (const n of this.parts) if (n.T > m) m = n.T;
     return m;
   }
+  minTemp(): number {
+    let m = Infinity;
+    for (const v of this.T) if (v < m) m = v;
+    for (const n of this.parts) if (n.T < m) m = n.T;
+    return m === Infinity ? this.k.ambient : m;
+  }
   hottestPart(): { c: Component; T: number } | null {
     let best: PartNode | null = null;
     for (const n of this.parts) if (!best || n.T > best.T) best = n;
     return best ? { c: best.c, T: best.T } : null;
+  }
+  coldestPart(): { c: Component; T: number } | null {
+    let best: PartNode | null = null;
+    for (const n of this.parts) if (!best || n.T < best.T) best = n;
+    return best ? { c: best.c, T: best.T } : null;
+  }
+  hotspot(): { xmm: number; ymm: number; T: number; part?: Component } {
+    let bestT = -Infinity;
+    let bestIdx = 0;
+    const s = this.dx * 1e3;
+    for (let k = 0; k < this.T.length; k++) {
+      if (this.T[k] > bestT) {
+        bestT = this.T[k];
+        bestIdx = k;
+      }
+    }
+    const hp = this.hottestPart();
+    if (hp && hp.T > bestT) {
+      return { xmm: hp.c.at[0], ymm: hp.c.at[1], T: hp.T, part: hp.c };
+    }
+    return {
+      xmm: ((bestIdx % this.nx) + 0.5) * s,
+      ymm: (Math.floor(bestIdx / this.nx) + 0.5) * s,
+      T: bestT,
+      part: hp?.c,
+    };
+  }
+  coldspot(): { xmm: number; ymm: number; T: number } {
+    let bestT = Infinity;
+    let bestIdx = 0;
+    const s = this.dx * 1e3;
+    for (let k = 0; k < this.T.length; k++) {
+      if (this.T[k] < bestT) {
+        bestT = this.T[k];
+        bestIdx = k;
+      }
+    }
+    return {
+      xmm: ((bestIdx % this.nx) + 0.5) * s,
+      ymm: (Math.floor(bestIdx / this.nx) + 0.5) * s,
+      T: bestT === Infinity ? this.k.ambient : bestT,
+    };
   }
 
   private disc(xmm: number, ymm: number, rmm: number, f: (k: number) => void) {

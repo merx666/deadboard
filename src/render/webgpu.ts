@@ -36,6 +36,10 @@ export interface RenderSceneState {
     partSurface(id: string): { frost: number; wet: number; rosin?: number; melted?: number };
     tempAt(xmm: number, ymm: number): number;
     forEachFilm?(cb: (xmm: number, ymm: number, sizeMm: number, frost: number, wet: number) => void): void;
+    hotspot?(): { xmm: number; ymm: number; T: number; part?: Component };
+    coldspot?(): { xmm: number; ymm: number; T: number };
+    maxTemp?(): number;
+    minTemp?(): number;
     /** The board-surface temperature grid (°C per cell, row-major, cell size dx in metres). */
     readonly nx?: number;
     readonly ny?: number;
@@ -183,7 +187,12 @@ function voltageColor(v: number | null, maxV: number): [number, number, number] 
   return [0.97, 0.75 - k * 0.52, 0.10];
 }
 
-function thermalColor(tempC: number): [number, number, number] {
+export function thermalColor(tempC: number): [number, number, number] {
+  if (tempC < 24) {
+    // Sub-ambient frost range (-40 °C to 24 °C): dark navy to bright icy cyan
+    const f = Math.max(0, Math.min(1, (tempC - (-40)) / 64));
+    return [0.03 + f * 0.05, 0.12 + f * 0.58, 0.38 + f * 0.54];
+  }
   const t = Math.max(0, Math.min(1, (tempC - 24) / 95));
   if (t < 0.25) {
     const k = t / 0.25;
@@ -757,7 +766,10 @@ export class WebGPURenderer {
     for (const z of board.zones) {
       if (z.poly.length < 3) continue;
       let tris = this.zoneTris.get(z.poly);
-      if (!tris) this.zoneTris.set(z.poly, (tris = triangulate(z.poly))); // once per pour, not per frame
+      if (!tris) {
+        tris = triangulate(z.poly); // once per pour, not per frame
+        this.zoneTris.set(z.poly, tris);
+      }
       const dSide = effSide(z.layer);
       const zz = dSide === 'F' ? ht + 0.012 : -ht - 0.012;
       const nz = dSide === 'F' ? 1 : -1;
@@ -845,7 +857,10 @@ export class WebGPURenderer {
         for (const z of board.inner.zones) {
           if (ps.only !== undefined && z.net !== ps.only) continue;
           let tris = this.zoneTris.get(z.poly);
-          if (!tris) this.zoneTris.set(z.poly, (tris = triangulate(z.poly)));
+          if (!tris) {
+            tris = triangulate(z.poly);
+            this.zoneTris.set(z.poly, tris);
+          }
           const tint = netTint(z.net !== undefined ? netIdx.get(z.net) ?? -1 : -1, layerRgb(z.layer));
           const zz = ps.z(z.layer, false);
           for (let i = 0; i + 2 < tris.length; i += 3) {
@@ -918,7 +933,7 @@ export class WebGPURenderer {
 
     // 5c. IR view: board surface temperature from the thermal grid (replaces per-part halo discs)
     const th = this.curThermal;
-    if (thermal && th && th.T && th.nx && th.ny && th.dx) {
+    if (thermal && th?.T && th.nx && th.ny && th.dx) {
       const faces = (both ? ['F', 'B'] : [camera.side] as Side[]).map((f) => ({
         z: effSide(f as Side) === 'F' ? ht + 0.075 : -ht - 0.075,
         nz: effSide(f as Side) === 'F' ? 1 : -1,
@@ -1270,6 +1285,99 @@ export class WebGPURenderer {
         al.box.pushTRS(cx, cy, z, segLen, 0.28, 0.05, angDeg, 0.23, 0.51, 0.96, 0.75 + pulse * 0.2, 0.45 + pulse * 0.25, 0.05, 0.4);
       }
       this.pushGlow(pos[0], pos[1], z, r * 1.35, 0.23, 0.55, 0.98, 0.28 + pulse * 0.18);
+    }
+
+    // 13. Thermal IR Crosshairs & Reticle Overlay (FLIR / InfiRay Style)
+    if (thermal && scene.thermal?.hotspot && scene.thermal?.coldspot) {
+      const hs = scene.thermal.hotspot();
+      const cs = scene.thermal.coldspot();
+      const curSide = camera.side;
+      const dSide = effSide(curSide);
+      const sgn = dSide === 'F' ? 1 : -1;
+      const zMarker = sgn * (ht + 0.12);
+
+      // A. HOTSPOT Crosshair (FLIR Max Temp Target)
+      if (hs && hs.T > 25.5) {
+        const hp = mpt([hs.xmm, hs.ymm], curSide);
+        const tSec = (performance.now() - this.startTime) / 1000;
+        const pulse = 0.5 + 0.5 * Math.sin(tSec * 5.0);
+        const colHot: [number, number, number] = [1.0, 0.24, 0.12];
+        const sz = 2.4;
+        const arm = 1.4;
+        const gap = 0.6;
+        const wLine = 0.16;
+
+        // 4 crosshair arms: left, right, top, bottom
+        pushSilkSeg([hp[0] - sz - arm, hp[1]], [hp[0] - gap, hp[1]], wLine, dSide, colHot, 0.12);
+        pushSilkSeg([hp[0] + gap, hp[1]], [hp[0] + sz + arm, hp[1]], wLine, dSide, colHot, 0.12);
+        pushSilkSeg([hp[0], hp[1] - sz - arm], [hp[0], hp[1] - gap], wLine, dSide, colHot, 0.12);
+        pushSilkSeg([hp[0], hp[1] + gap], [hp[0], hp[1] + sz + arm], wLine, dSide, colHot, 0.12);
+
+        // Corner tick marks forming a precision bracket
+        const bz = sz * 0.9;
+        const cb = 0.6;
+        // Top-left
+        pushSilkSeg([hp[0] - bz, hp[1] + bz], [hp[0] - bz + cb, hp[1] + bz], wLine, dSide, colHot, 0.12);
+        pushSilkSeg([hp[0] - bz, hp[1] + bz], [hp[0] - bz, hp[1] + bz - cb], wLine, dSide, colHot, 0.12);
+        // Top-right
+        pushSilkSeg([hp[0] + bz, hp[1] + bz], [hp[0] + bz - cb, hp[1] + bz], wLine, dSide, colHot, 0.12);
+        pushSilkSeg([hp[0] + bz, hp[1] + bz], [hp[0] + bz, hp[1] + bz - cb], wLine, dSide, colHot, 0.12);
+        // Bottom-left
+        pushSilkSeg([hp[0] - bz, hp[1] - bz], [hp[0] - bz + cb, hp[1] - bz], wLine, dSide, colHot, 0.12);
+        pushSilkSeg([hp[0] - bz, hp[1] - bz], [hp[0] - bz, hp[1] - bz + cb], wLine, dSide, colHot, 0.12);
+        // Bottom-right
+        pushSilkSeg([hp[0] + bz, hp[1] - bz], [hp[0] + bz - cb, hp[1] - bz], wLine, dSide, colHot, 0.12);
+        pushSilkSeg([hp[0] + bz, hp[1] - bz], [hp[0] + bz, hp[1] - bz + cb], wLine, dSide, colHot, 0.12);
+
+        // Glowing center spot
+        this.pushGlow(hp[0], hp[1], zMarker, 1.8 + pulse * 0.5, colHot[0], colHot[1], colHot[2], 0.40 + pulse * 0.20);
+
+        // Label: "MAX 78.4°C" + component reference
+        const lbl = `MAX ${hs.T.toFixed(1)}°C${hs.part ? ` ${hs.part.ref}` : ''}`;
+        pushSilkText([hp[0] + bz + 0.5, hp[1] + bz], lbl, 1.1, dSide, 0, colHot, 0.14);
+      }
+
+      // B. COLDSPOT Crosshair (FLIR Min Temp Target)
+      if (cs && cs.T < 24.5) {
+        const cp = mpt([cs.xmm, cs.ymm], curSide);
+        const colCold: [number, number, number] = [0.28, 0.75, 1.0];
+        const sz = 1.8;
+        const gap = 0.5;
+        const wLine = 0.14;
+
+        // Diagonal X marker for cold spot
+        pushSilkSeg([cp[0] - sz, cp[1] - sz], [cp[0] - gap, cp[1] - gap], wLine, dSide, colCold, 0.12);
+        pushSilkSeg([cp[0] + gap, cp[1] + gap], [cp[0] + sz, cp[1] + sz], wLine, dSide, colCold, 0.12);
+        pushSilkSeg([cp[0] - sz, cp[1] + sz], [cp[0] - gap, cp[1] + gap], wLine, dSide, colCold, 0.12);
+        pushSilkSeg([cp[0] + gap, cp[1] - gap], [cp[0] + sz, cp[1] - sz], wLine, dSide, colCold, 0.12);
+
+        // Cold halo
+        this.pushGlow(cp[0], cp[1], zMarker, 1.4, colCold[0], colCold[1], colCold[2], 0.35);
+
+        // Label: "MIN 12.1°C"
+        const lbl = `MIN ${cs.T.toFixed(1)}°C`;
+        pushSilkText([cp[0] + sz + 0.4, cp[1] - sz], lbl, 1.0, dSide, 0, colCold, 0.14);
+      }
+
+      // C. Cursor IR Spot Reticle
+      if (
+        scene.cursorWorld &&
+        scene.thermal.tempAt &&
+        scene.cursorWorld[0] >= 0 &&
+        scene.cursorWorld[0] <= board.w &&
+        scene.cursorWorld[1] >= 0 &&
+        scene.cursorWorld[1] <= board.h
+      ) {
+        const curTemp = scene.thermal.tempAt(scene.cursorWorld[0], scene.cursorWorld[1]);
+        const curPt = mpt(scene.cursorWorld, curSide);
+        const colCur: [number, number, number] = [1.0, 0.95, 0.35];
+        const rSpot = 1.0;
+        const wLine = 0.12;
+        // Small center reticle
+        pushSilkSeg([curPt[0] - rSpot, curPt[1]], [curPt[0] + rSpot, curPt[1]], wLine, dSide, colCur, 0.13);
+        pushSilkSeg([curPt[0], curPt[1] - rSpot], [curPt[0], curPt[1] + rSpot], wLine, dSide, colCur, 0.13);
+        pushSilkText([curPt[0] + 1.2, curPt[1] + 1.2], `${curTemp.toFixed(1)}°C`, 0.9, dSide, 0, colCur, 0.15);
+      }
     }
   }
 

@@ -407,6 +407,410 @@ function dieselEcu() {
   );
 }
 
+function esp32LdoShort() {
+  const k = new Builder(76, 44);
+  const j1 = k.header('J1_USB', 5.0, [6, 22], 0, 'USB 5V');
+  const f1 = k.fuse('F1', 0.5, [18, 22]);
+  const cIn = k.resistor('C1_IN', 10e6, [28, 14]);
+  const rLdoTop = k.resistor('R_LDO_TOP', 140, [38, 22]);
+  const rLdoBot = k.resistor('R_LDO_BOT', 330, [50, 14]);
+  const cOut = k.resistor('C2_OUT', 10e6, [50, 30]);
+  const rPwr = k.resistor('R_PWR', 680, [62, 22]);
+  const dPwr = k.led('D1_PWR', 'red', [62, 32]);
+
+  const tp5v = k.testpoint('TP_5V', [18, 34], '5V_USB');
+  const tp3v3 = k.testpoint('TP_3V3', [50, 22], '3V3_SYS');
+  const tpGnd = k.testpoint('TP_GND', [34, 34], 'GND');
+
+  k.text([38, 4], 'ESP32 DEVKIT V1  3.3V POWER TRAIN', 1.4);
+  k.text([38, 41], '5V USB · PTC FUSE · AMS1117-3.3 · 10uF MLCC · PWR LED', 0.85);
+  k.text([18, 14], 'F1 0.5A', 0.8);
+  k.text([38, 14], 'AMS1117', 0.8);
+  k.text([50, 38], 'C2 10uF', 0.8);
+  k.text([62, 39], 'PWR RED', 0.8);
+
+  // Front copper routing
+  k.track('F', [k.pad(j1, '1'), [11.65, 20.73], k.pad(f1, '1')], 1.2, '5V_RAW');
+  k.track('F', [k.pad(f1, '2'), [24.35, 22], [32.92, 22], k.pad(rLdoTop, '1')], 1.0, '5V_PROT');
+  k.track('F', [[24.35, 22], [24.35, 30], [18, 30], k.pad(tp5v, '1')], 0.8, '5V_PROT');
+  k.track('F', [[24.35, 22], [24.35, 14], k.pad(cIn, '1')], 0.8, '5V_PROT');
+
+  k.track('F', [k.pad(rLdoTop, '2'), k.pad(tp3v3, '1'), k.pad(rPwr, '1')], 1.0, '3V3_SYS');
+  k.track('F', [k.pad(tp3v3, '1'), [44.92, 22], k.pad(rLdoBot, '1')], 0.8, '3V3_SYS');
+  k.track('F', [k.pad(tp3v3, '1'), [44.92, 22], k.pad(cOut, '1')], 0.8, '3V3_SYS');
+  k.track('F', [k.pad(rPwr, '2'), [67.08, 22], [67.08, 32], k.pad(dPwr, '2')], 0.6, 'LED_ANODE');
+
+  // Bottom GND bus: bypass J1 pad 1 safely via x=2 and run along y=6 and y=38
+  k.track('B', [k.pad(j1, '2'), [6, 26], [2, 26], [2, 6], [33.08, 6], k.pad(cIn, '2')], 1.0, 'GND');
+  k.track('B', [[33.08, 6], [55.08, 6], k.pad(rLdoBot, '2')], 1.0, 'GND');
+
+  k.track('B', [k.pad(j1, '2'), [6, 38], [34, 38], k.pad(tpGnd, '1')], 1.0, 'GND');
+  k.track('B', [[34, 38], [55.08, 38], k.pad(cOut, '2')], 1.0, 'GND');
+  k.track('B', [[55.08, 38], [60.73, 38], k.pad(dPwr, '1')], 1.0, 'GND');
+
+  // Fault stubs on Back for authentic MLCC short-circuit solder bridge
+  k.track('B', [k.pad(cOut, '1'), [49, 30]], 0.8, '3V3_SYS');
+  k.track('B', [k.pad(cOut, '2'), [51, 30]], 0.8, 'GND');
+
+  return finalize(
+    'builtin-esp32-ldo-short',
+    {
+      title: 'ESP32: 3.3V Rail Short Circuit',
+      author: 'DEADBOARD Academy',
+      difficulty: 3,
+      description:
+        'An ESP32 DevKit V1 board powered via 5V USB. The board does not power up, the red power LED D1_PWR remains dark, and the 3.3V system rail is dead (0.0 V). Use the Multimeter in Diode/Ω mode or Golden Board Reference to trace the short, wick away the solder bridge on the 3.3V capacitor C2, replace the blown polyfuse F1, and restore 3.3V system power.',
+      hints: [
+        'Probe TP_5V (USB 5V) and TP_3V3 (System 3.3V) with the multimeter in V⎓ mode: TP_3V3 reads 0.0 V, and power LED D1_PWR is unlit.',
+        'Turn Power OFF and switch the DMM to Ω mode. Probe between TP_3V3 and TP_GND: it reads ~0 Ω, revealing a dead short to ground on the 3.3V rail.',
+        'Flip the board (F) to inspect the solder pads of C2_OUT on the bottom layer. Use Desoldering wick (4) to clear the solder bridge, replace blown fuse F1 (0.5 A), and power ON.',
+      ],
+      par: 2,
+    },
+    k.b,
+    [
+      { type: 'voltage', a: 'TP_3V3', min: 3.10, max: 3.45 },
+      { type: 'led', ref: 'D1_PWR', on: true },
+    ],
+    'PCB{3sp32_3v3_sh0rt_c4p_f1x3d_ok}',
+    (b) => {
+      b.components.find((c) => c.ref === 'F1')!.state.burnt = true;
+      addBlob(b, [50, 30], 'B', 1.5);
+    },
+  );
+}
+
+function arduinoUnoPolyfuse() {
+  const k = new Builder(76, 48);
+  const j1 = k.header('J1_USB_B', 5.0, [6, 24], 0, 'USB 5V');
+  const f1 = k.fuse('F1_500MA', 0.5, [16, 24]);
+  const d1 = k.diode('D1_M7', [30, 24], 180);
+  const c1 = k.resistor('C1_47U', 10e6, [44, 14]);
+  const tp5v = k.testpoint('TP_5V', [44, 24], '5V_SYS');
+  const rPwr = k.resistor('R_PWR', 1000, [56, 24]);
+  const ledOn = k.led('LED_ON', 'green', [56, 36]);
+  const r3v3Top = k.resistor('R_3V3_TOP', 170, [68, 14]);
+  const r3v3Bot = k.resistor('R_3V3_BOT', 330, [68, 30]);
+  const tp3v3 = k.testpoint('TP_3V3', [73.08, 22], '3V3_SYS');
+  const tpGnd = k.testpoint('TP_GND', [18, 38], 'GND');
+
+  k.text([38, 4], 'ARDUINO UNO R3  POWER DISTRIBUTION', 1.4);
+  k.text([38, 45], 'USB TYPE-B · 500mA POLYFUSE · 1N4007 · 5V SYS · 3V3 REG · ON LED', 0.85);
+  k.text([16, 16], 'PTC 500mA', 0.8);
+  k.text([30, 16], '1N4007', 0.8);
+  k.text([56, 16], '1k ON', 0.8);
+  k.text([56, 42], 'ON GREEN', 0.8);
+
+  // Front copper routing
+  k.track('F', [k.pad(j1, '1'), [9.65, 22.73], k.pad(f1, '1')], 1.2, '5V_USB');
+  k.track('F', [k.pad(f1, '2'), k.pad(d1, '2')], 1.0, 'FUSED_VBUS');
+  k.track('F', [k.pad(d1, '1'), k.pad(tp5v, '1')], 1.0, '5V_SYS');
+  k.track('F', [k.pad(tp5v, '1'), [38.92, 24], k.pad(c1, '1')], 0.8, '5V_SYS');
+  k.track('F', [k.pad(tp5v, '1'), k.pad(rPwr, '1')], 0.8, '5V_SYS');
+  k.track('F', [k.pad(rPwr, '2'), [61.08, 36], k.pad(ledOn, '2')], 0.6, 'LED_ANODE');
+  k.track('F', [k.pad(tp5v, '1'), [50.92, 14], k.pad(r3v3Top, '1')], 0.8, '5V_SYS');
+  k.track('F', [k.pad(r3v3Top, '2'), k.pad(tp3v3, '1'), k.pad(r3v3Bot, '1')], 0.8, '3V3_SYS');
+
+  // Bottom GND bus: clear of through-hole pads
+  k.track('B', [k.pad(j1, '2'), [6, 42], [18, 42], k.pad(tpGnd, '1')], 1.2, 'GND');
+  k.track('B', [[18, 42], [54.73, 42], k.pad(ledOn, '1')], 1.0, 'GND');
+  k.track('B', [[54.73, 42], [62.92, 42], k.pad(r3v3Bot, '2')], 1.0, 'GND');
+  k.track('B', [k.pad(j1, '2'), [6, 28], [2, 28], [2, 6], [49.08, 6], k.pad(c1, '2')], 1.0, 'GND');
+
+  return finalize(
+    'builtin-arduino-polyfuse',
+    {
+      title: 'Arduino Uno: Dead Over USB',
+      author: 'DEADBOARD Academy',
+      difficulty: 2,
+      description:
+        'An Arduino Uno R3 board connected via USB Type-B cable. The green ON power LED is dark, and the 5V and 3.3V rails read 0.0 V. Check continuity from the USB connector through the PTC polyfuse F1 and protection diode D1, reflow the cold joint, replace the blown polyfuse, and restore Arduino power.',
+      hints: [
+        'Measure voltage at J1_USB_B pin 1 with the DMM in V⎓ mode: 5.0 V is present from the USB cable.',
+        'Check voltage before and after polyfuse F1: 5.0 V is present at pin 1, but 0.0 V at pin 2. Turn power OFF and check resistance across F1 (reads OL instead of ~0.2 Ω).',
+        'Inspect protection diode D1_M7 on the bottom layer: reflow the dull cold solder joint with the soldering iron (3), replace F1 with a fresh 0.5 A fuse, and power ON.',
+      ],
+      par: 2,
+    },
+    k.b,
+    [
+      { type: 'voltage', a: 'TP_5V', min: 4.10, max: 4.60 },
+      { type: 'voltage', a: 'TP_3V3', min: 2.70, max: 3.10 },
+      { type: 'led', ref: 'LED_ON', on: true },
+    ],
+    'PCB{4rdu1n0_un0_usb_p0lyfus3_r3st0r3d}',
+    (b) => {
+      b.components.find((c) => c.ref === 'F1_500MA')!.state.burnt = true;
+      b.components.find((c) => c.ref === 'D1_M7')!.state.cold = [0];
+    },
+  );
+}
+
+function laptopPpbusShort() {
+  const k = new Builder(86, 50);
+  k.b.color = '#111827';
+
+  // Components on main rail Y = 24
+  const j1 = k.header('J_USBC', 12.6, [6, 24], 0, 'USB-C 20V');
+  const f1 = k.fuse('F7000', 3.0, [18, 24]);
+  const rSense = k.resistor('R7020', 0.01, [36, 24]);
+  const rTop = k.resistor('R_BUCK_TOP', 300, [52, 24]);
+  const rPwr = k.resistor('R_PWR', 390, [68, 24]);
+  const dPwr = k.led('D_SYS_OK', 'green', [80, 24]);
+
+  // Components on top row Y = 12
+  const cIn = k.resistor('C7001', 10e6, [28, 12]);
+  const cPpbus = k.resistor('C7050', 10e6, [44, 12]);
+  const rBot = k.resistor('R_BUCK_BOT', 110, [60, 12]);
+
+  // Components on bottom row Y = 34
+  const tpGnd = k.testpoint('TP_GND', [18, 34], 'GND');
+  const tpPpbus = k.testpoint('TP_PPBUS', [36, 34], 'PPBUS_G3H');
+  const tp3v3 = k.testpoint('TP_3V3_S5', [60, 34], '3V3_S5');
+  const cOut = k.resistor('C7700', 10e6, [72, 34]);
+
+  k.text([43, 4], 'LAPTOP LOGIC BOARD: PPBUS_G3H POWER ARCHITECTURE', 1.4);
+  k.text([43, 47], 'ISL9239 CHARGER · F7000 · R7020 SENSE · C7050 MLCC · 3V3_S5 POWER STAGE', 0.82);
+  k.text([18, 17], 'F7000 3A', 0.8);
+  k.text([36, 17], 'R7020 10mΩ', 0.8);
+  k.text([44, 6], 'C7050 MLCC', 0.8);
+  k.text([80, 17], 'SYS OK', 0.8);
+
+  // Front copper routing
+  k.track('F', [k.pad(j1, '1'), [8, 22.73], [8, 24], k.pad(f1, '1')], 1.5, '12V6_RAW');
+  k.track('F', [k.pad(f1, '2'), k.pad(rSense, '1')], 1.5, 'PPBUS_G3H');
+  k.track('F', [[24.35, 24], [24.35, 18], [22.92, 18], k.pad(cIn, '1')], 1.0, 'PPBUS_G3H');
+
+  k.track('F', [k.pad(rSense, '2'), k.pad(rTop, '1')], 1.5, 'PPBUS_G3H');
+  k.track('F', [[41.08, 24], [41.08, 18], [38.92, 18], k.pad(cPpbus, '1')], 1.0, 'PPBUS_G3H');
+  k.track('F', [[41.08, 24], [41.08, 30], [36, 30], k.pad(tpPpbus, '1')], 1.0, 'PPBUS_G3H');
+
+  k.track('F', [k.pad(rTop, '2'), k.pad(rPwr, '1')], 1.2, '3V3_S5');
+  k.track('F', [[57.08, 24], [57.08, 18], [54.92, 18], k.pad(rBot, '1')], 1.0, '3V3_S5');
+  k.track('F', [[60, 24], k.pad(tp3v3, '1')], 1.0, '3V3_S5');
+  k.track('F', [k.pad(tp3v3, '1'), [60, 30], [66.92, 30], k.pad(cOut, '1')], 1.0, '3V3_S5');
+
+  // LED Anode (avoid cathode at [78.73, 24] by routing via Y = 20)
+  k.track('F', [k.pad(rPwr, '2'), [75, 24], [75, 20], [81.27, 20], k.pad(dPwr, '2')], 0.6, 'LED_ANODE');
+
+  // Bottom copper GND (safe busses at Y=44 and Y=6)
+  k.track('B', [k.pad(j1, '2'), [6, 44], [80, 44]], 1.5, 'GND');
+  k.track('B', [k.pad(tpGnd, '1'), [18, 44]], 1.2, 'GND');
+  k.track('B', [[18, 44], [18, 6], [70, 6]], 1.2, 'GND');
+  k.track('B', [k.pad(cIn, '2'), [33.08, 6]], 1.0, 'GND');
+  k.track('B', [k.pad(cPpbus, '2'), [49.08, 6]], 1.0, 'GND');
+  k.track('B', [k.pad(rBot, '2'), [65.08, 6]], 1.0, 'GND');
+  k.track('B', [k.pad(cOut, '2'), [77.08, 44]], 1.0, 'GND');
+  k.track('B', [k.pad(dPwr, '1'), [78.73, 28], [78.73, 44]], 1.0, 'GND');
+
+  // Stubs for MLCC fault on Back
+  k.track('B', [k.pad(cPpbus, '1'), [43, 12]], 0.8, 'PPBUS_G3H');
+  k.track('B', [k.pad(cPpbus, '2'), [45, 12]], 0.8, 'GND');
+
+  return finalize(
+    'builtin-laptop-ppbus-short',
+    {
+      title: 'MacBook Pro: PPBUS_G3H Short Circuit',
+      author: 'DEADBOARD Logic Lab',
+      difficulty: 4,
+      description:
+        'MacBook Pro logic board A1708 (820-00840) completely dead: draws 5V 0.03A from USB-C amp meter, PPBUS_G3H reads 0.00 V and has 0.2 Ω short to ground. Polyfuse F7000 is open. Locate the cracked MLCC capacitor C7050 heating up on thermal IR, remove the short, replace the blown fuse, and restore 12.6V system power.',
+      hints: [
+        'Turn Power ON and watch the Thermal IR camera view (or switch to 1V voltage injection): capacitor C7050 glows hot under current!',
+        'Turn Power OFF and check resistance from TP_PPBUS to TP_GND with the DMM (0.2 Ω short).',
+        'Use Desolder Wick (4) to remove the solder bridge / cracked capacitor under C7050, replace fuse F7000, and power ON.',
+      ],
+      par: 2,
+    },
+    k.b,
+    [
+      { type: 'voltage', a: 'TP_PPBUS', min: 12.0, max: 13.2 },
+      { type: 'voltage', a: 'TP_3V3_S5', min: 3.10, max: 3.50 },
+      { type: 'led', ref: 'D_SYS_OK', on: true },
+    ],
+    'PCB{ppbus_g3h_cr4ck3d_mlcc_r3pl4c3d}',
+    (b) => {
+      b.components.find((c) => c.ref === 'F7000')!.state.burnt = true;
+      addBlob(b, [44, 12], 'B', 1.6);
+      b.components.find((c) => c.ref === 'C7050')!.state.burnt = true;
+    },
+  );
+}
+
+function gpuVcoreShort() {
+  const k = new Builder(90, 52);
+  k.b.color = '#1f2937';
+
+  // Y = 24 main line
+  const j1 = k.header('J_PCIE_8P', 12.0, [6, 24], 0, '12V PCIe');
+  const f1 = k.fuse('F_PCIE', 10.0, [18, 24]);
+  const qHigh = k.resistor('Q_DRMOS_TOP', 1050, [40, 24]);
+  qHigh.rating = 2.0;
+  const lPhase = k.resistor('L_VCORE', 0.05, [54, 24]);
+  const rLoad = k.resistor('R_GPU_LOAD', 100, [68, 24]);
+  const dGpu = k.led('D_GPU_OK', 'blue', [82, 24]);
+
+  // Y = 12 top line
+  const cIn = k.resistor('C_PCIE_IN', 10e6, [28, 12]);
+  const cCore = k.resistor('C_VCORE_OUT', 10e6, [54, 12]);
+  const rLed = k.resistor('R_LED', 1000, [82, 12]);
+
+  // Y = 36 test points
+  const tpGnd = k.testpoint('TP_GND', [18, 36], 'GND');
+  const tp12v = k.testpoint('TP_12V_PCIE', [28, 36], '12V_PCIE');
+  const tpVcore = k.testpoint('TP_VCORE', [68, 36], 'VCORE_1V');
+
+  k.text([45, 4], 'DESKTOP GPU VRM: 12V PCIE HIGH-SIDE DRMOS SHORT', 1.4);
+  k.text([45, 48], '8-PIN PCIE · 10A FUSE · DRMOS POWER STAGE · R15 CHOKE · VCORE OUTPUT', 0.82);
+  k.text([18, 17], '10A BLADE', 0.8);
+  k.text([40, 17], 'DrMOS Q1', 0.8);
+  k.text([54, 17], 'R15 CHOKE', 0.8);
+  k.text([82, 34], 'GPU OK', 0.8);
+
+  // Front copper routing
+  k.track('F', [k.pad(j1, '1'), [8, 22.73], [8, 24], k.pad(f1, '1')], 1.8, '12V_RAW');
+  k.track('F', [k.pad(f1, '2'), k.pad(qHigh, '1')], 1.8, '12V_PCIE');
+  k.track('F', [[24.35, 24], [24.35, 18], [22.92, 18], k.pad(cIn, '1')], 1.2, '12V_PCIE');
+  k.track('F', [[24.35, 24], [24.35, 30], [28, 30], k.pad(tp12v, '1')], 1.2, '12V_PCIE');
+  // Power Blue LED from 12V_PCIE rail
+  k.track('F', [[24.35, 18], [24.35, 8], [76.92, 8], [76.92, 12], k.pad(rLed, '1')], 1.0, '12V_PCIE');
+
+  // PHASE_SW: Q_DRMOS.2 -> L_VCORE.1
+  k.track('F', [k.pad(qHigh, '2'), k.pad(lPhase, '1')], 1.8, 'PHASE_SW');
+
+  // VCORE: L_VCORE.2 -> R_GPU_LOAD.1, C_VCORE_OUT.1, TP_VCORE
+  k.track('F', [k.pad(lPhase, '2'), k.pad(rLoad, '1')], 1.8, 'VCORE');
+  k.track('F', [[59.08, 24], [59.08, 18], [48.92, 18], k.pad(cCore, '1')], 1.2, 'VCORE');
+  k.track('F', [[62.92, 24], [62.92, 30], [68, 30], k.pad(tpVcore, '1')], 1.2, 'VCORE');
+
+  // Blue LED drive: R_LED.2 [87.08, 12] -> D_GPU_OK.2 (A) [83.27, 24]
+  k.track('F', [k.pad(rLed, '2'), [87.08, 20], [83.27, 20], k.pad(dGpu, '2')], 0.8, 'LED_ANODE');
+
+  // Bottom copper GND (safe busses at Y=46 and Y=6)
+  k.track('B', [k.pad(j1, '2'), [6, 46], [84, 46]], 1.8, 'GND');
+  k.track('B', [k.pad(tpGnd, '1'), [18, 46]], 1.2, 'GND');
+  k.track('B', [[18, 46], [18, 6], [65, 6]], 1.4, 'GND');
+  k.track('B', [k.pad(cIn, '2'), [33.08, 6]], 1.2, 'GND');
+  k.track('B', [k.pad(cCore, '2'), [59.08, 6]], 1.2, 'GND');
+  k.track('B', [k.pad(rLoad, '2'), [73.08, 46]], 1.5, 'GND');
+  k.track('B', [k.pad(dGpu, '1'), [80.73, 28], [80.73, 46]], 1.0, 'GND');
+
+  // DrMOS short stubs on Back
+  k.track('B', [k.pad(qHigh, '1'), [38, 24]], 1.0, '12V_PCIE');
+  k.track('B', [[38, 6], [38, 22]], 1.0, 'GND');
+
+  return finalize(
+    'builtin-gpu-vcore-short',
+    {
+      title: 'GPU Desktop: 12V PCIe High-Side MOSFET Short',
+      author: 'DEADBOARD Hardware Lab',
+      difficulty: 4,
+      description:
+        'GeForce RTX graphics card trips ATX power supply immediately on boot (SCP shutdown). Resistance on the 8-pin 12V PCIe connector is 0.05 Ω to ground. Use Bench OCP or voltage injection to detect the shorted DrMOS power stage Q1 under the Thermal camera, wick the short, replace the fuse, and restore GPU rail operation.',
+      hints: [
+        'Turn Power ON with Bench OCP (100 mA) or use 1V injection: the shorted power stage Q1 heats up rapidly on Thermal IR view.',
+        'With Power OFF, measure from TP_12V_PCIE to TP_GND in Ω mode: it confirms a dead short to ground.',
+        'Wick away the short bridge on the DrMOS stage, replace fuse F_PCIE with a fresh fuse, and verify that blue D_GPU_OK lights up.',
+      ],
+      par: 2,
+    },
+    k.b,
+    [
+      { type: 'voltage', a: 'TP_12V_PCIE', min: 11.4, max: 12.6 },
+      { type: 'voltage', a: 'TP_VCORE', min: 0.90, max: 1.25 },
+      { type: 'led', ref: 'D_GPU_OK', on: true },
+    ],
+    'PCB{gpu_drm0s_vrm_sh0rt_c1rcu1t_s0lv3d}',
+    (b) => {
+      b.components.find((c) => c.ref === 'F_PCIE')!.state.burnt = true;
+      addBlob(b, [38, 23], 'B', 1.6);
+      b.components.find((c) => c.ref === 'Q_DRMOS_TOP')!.state.burnt = true;
+    },
+  );
+}
+
+function phoneRecovery() {
+  const k = new Builder(80, 48);
+  k.b.color = '#1e1b4b';
+
+  // Y = 24 main line
+  const j1 = k.header('J_BAT', 3.8, [6, 24], 0, 'BAT 3.8V');
+  const f1 = k.fuse('F0500', 2.0, [18, 24]);
+  const rSense = k.resistor('R0500_SENSE', 0.01, [36, 24]);
+  const rPmic = k.resistor('U_PMIC', 68, [50, 24]);
+  const rLed = k.resistor('R_LED_STAT', 150, [64, 24]);
+  const dStat = k.led('D_RECOVERY_OK', 'green', [74, 24]);
+
+  // Y = 12 top line
+  const cBat = k.resistor('C0501', 100e3, [28, 12]);
+  const cMain = k.resistor('C0520', 100e3, [50, 12]);
+
+  // Y = 34 test points
+  const tpGnd = k.testpoint('TP_GND', [18, 34], 'GND');
+  const tpBat = k.testpoint('TP_BAT_VCC', [28, 34], 'BAT_VCC');
+  const tpMain = k.testpoint('TP_VDD_MAIN', [42, 34], 'VDD_MAIN');
+
+  k.text([40, 4], 'SMARTPHONE DATA RECOVERY: VDD_MAIN CORROSION', 1.4);
+  k.text([40, 44], 'J_BAT · F0500 · R0500 CURRENT SENSE · PMIC · 1V8 NAND STORAGE RAIL', 0.82);
+  k.text([18, 17], 'F0500 2A', 0.8);
+  k.text([36, 17], 'R0500 SENSE', 0.8);
+  k.text([50, 17], 'PMIC U1', 0.8);
+  k.text([74, 17], 'NAND OK', 0.8);
+
+  // Front copper routing
+  k.track('F', [k.pad(j1, '1'), [8, 22.73], [8, 24], k.pad(f1, '1')], 1.5, 'VBAT_RAW');
+  k.track('F', [k.pad(f1, '2'), k.pad(rSense, '1')], 1.5, 'VBAT_PROT');
+  k.track('F', [[24.35, 24], [24.35, 18], [22.92, 18], k.pad(cBat, '1')], 1.0, 'VBAT_PROT');
+  k.track('F', [[24.35, 24], [24.35, 30], [28, 30], k.pad(tpBat, '1')], 1.0, 'VBAT_PROT');
+
+  // VDD_MAIN: R_SENSE.2 -> U_PMIC.1 (severable track)
+  const mainTrack = k.track('F', [k.pad(rSense, '2'), [42, 24], k.pad(rPmic, '1')], 1.5, 'VDD_MAIN');
+  k.track('F', [[42, 24], [42, 18], [44.92, 18], k.pad(cMain, '1')], 1.2, 'VDD_MAIN');
+  k.track('F', [[42, 24], [42, 30], k.pad(tpMain, '1')], 1.2, 'VDD_MAIN');
+
+  // 1V8 / LED: U_PMIC.2 -> R_LED_STAT.1
+  k.track('F', [k.pad(rPmic, '2'), k.pad(rLed, '1')], 1.0, '1V8_SYS');
+
+  // LED Anode (avoid cathode at [72.73, 24] by routing via Y = 20)
+  k.track('F', [k.pad(rLed, '2'), [70.5, 24], [70.5, 20], [75.27, 20], k.pad(dStat, '2')], 0.6, 'LED_ANODE');
+
+  // Bottom copper GND (safe busses at Y=44 and Y=6)
+  k.track('B', [k.pad(j1, '2'), [6, 44], [76, 44]], 1.5, 'GND');
+  k.track('B', [k.pad(tpGnd, '1'), [18, 44]], 1.2, 'GND');
+  k.track('B', [[18, 44], [18, 6], [58, 6]], 1.2, 'GND');
+  k.track('B', [k.pad(cBat, '2'), [33.08, 6]], 1.0, 'GND');
+  k.track('B', [k.pad(cMain, '2'), [55.08, 6]], 1.0, 'GND');
+  k.track('B', [k.pad(dStat, '1'), [72.73, 28], [72.73, 44]], 1.0, 'GND');
+
+  return finalize(
+    'builtin-phone-recovery',
+    {
+      title: 'Smartphone Data Recovery: Corroded VDD_MAIN',
+      author: 'DEADBOARD Mobile Forensics',
+      difficulty: 3,
+      description:
+        'A water-damaged smartphone logic board cannot boot or charge. Family photos and vital records are stored on the encrypted NAND flash. Liquid corrosion severed the main power trace and created a cold joint on battery sense resistor R0500. Restore VDD_MAIN line continuity, reflow the corroded solder joint, and recover client data.',
+      hints: [
+        'Measure voltage at TP_BAT_VCC: 3.8 V battery voltage is present.',
+        'Probe TP_VDD_MAIN: it reads 0.0 V. Check continuity across current sense resistor R0500 on the top copper layer.',
+        'Inspect the corroded cut along trace VDD_MAIN and pad R0500. Reflow the joint or bridge the gap with solder / jumper wire (6).',
+      ],
+      par: 2,
+    },
+    k.b,
+    [
+      { type: 'voltage', a: 'TP_BAT_VCC', min: 3.60, max: 4.00 },
+      { type: 'voltage', a: 'TP_VDD_MAIN', min: 3.60, max: 4.00 },
+      { type: 'led', ref: 'D_RECOVERY_OK', on: true },
+    ],
+    'PCB{sm4rtph0n3_d4t4_r3c0v3ry_succ3ss}',
+    (b) => {
+      b.components.find((c) => c.ref === 'R0500_SENSE')!.state.cold = [0];
+      cutTrace(b, b.traces.find((t) => t.id === mainTrack[0])!, [42, 24], 0.9);
+    },
+  );
+}
+
 export async function builtinScenarios(): Promise<Scenario[]> {
   const [base, extra] = await Promise.all([
     Promise.all([
@@ -420,6 +824,11 @@ export async function builtinScenarios(): Promise<Scenario[]> {
       backwardsDay(),
       ghostShort(),
       dieselEcu(),
+      esp32LdoShort(),
+      arduinoUnoPolyfuse(),
+      laptopPpbusShort(),
+      gpuVcoreShort(),
+      phoneRecovery(),
     ]),
     realisticScenarios(),
   ]);

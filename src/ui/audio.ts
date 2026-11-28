@@ -41,6 +41,12 @@ export const sfxWin = () => {
 };
 export const sfxBlow = () => playTone(110, 220, 'sawtooth', 0.05);
 
+/** Thermal camera overheat alarm (pulsed high-pitch chirp like FLIR/InfiRay) */
+export const sfxThermalAlarm = () => {
+  playTone(3200, 40, 'square', 0.025);
+  setTimeout(() => playTone(3600, 60, 'square', 0.025), 50);
+};
+
 /** Multimeter continuity beeper oscillator */
 let continuityOsc: OscillatorNode | null = null;
 let continuityGain: GainNode | null = null;

@@ -78,6 +78,7 @@ export interface I18nDict {
     shortcuts: string;
     togglePanel: string;
     report: string;
+    tickets: string;
   };
   bench: {
     rework: string;
@@ -190,6 +191,7 @@ export const DICT_PL: I18nDict = {
     shortcuts: 'Skróty klawiszowe (?)',
     togglePanel: 'Przełącz panel boczny',
     report: 'Protokół naprawy',
+    tickets: 'Biuro Zleceń Serwisowych',
   },
   bench: {
     rework: 'Lutowanie',
@@ -469,6 +471,51 @@ export const DICT_PL: I18nDict = {
         'Obejrzyj kondensator C2_SENS na spodzie płytki: zlokalizuj mostek zwarciowy pod elementem MLCC, usuń go plecionką rozlutowniczą i wstaw sprawny kondensator 10 µF, a w razie potrzeby wymień bezpiecznik F1.',
       ],
     },
+    'builtin-esp32-ldo-short': {
+      title: 'ESP32 DevKit: Zwarcie szyny 3.3V i uszkodzony kondensator MLCC',
+      description: 'Płytka ewaluacyjna ESP32 DevKit V1 zasilana z USB (5V). Dioda zasilania PWR nie świeci, a na szynie 3.3V panuje 0 V. Użyj multimetru w trybie Ω / diody oraz Wzorca Sprawnej Płyty (Golden Sample), aby zlokalizować zwarcie, usuń mostek zwarciowy pod kondensatorem filtrującym C2_OUT, wymień bezpiecznik polimerowy F1 i przywróć działanie mikrokontrolera Wi-Fi/BLE.',
+      hints: [
+        'Zmierz napięcie multimetrem w trybie V⎓ na TP_5V i TP_3V3: szyna 3.3V ma 0.0 V, a dioda D1_PWR nie świeci.',
+        'Wyłącz zasilanie i zmierz rezystancję od TP_3V3 do masy TP_GND: odczyt ~0 Ω ujawnia twarde zwarcie w linii.',
+        'Obróć płytkę na stronę dolną (F). Odszukaj mostek lutowniczy na polach kondensatora C2_OUT, zbierz go plecionką rozlutowniczą (4) i wymień przepalony bezpiecznik F1 (0.5 A).',
+      ],
+    },
+    'builtin-arduino-polyfuse': {
+      title: 'Arduino Uno R3: Brak zasilania z portu USB',
+      description: 'Płytka Arduino Uno R3 podłączona przewodem USB Type-B. Zielona dioda ON nie świeci, a szyny 5V i 3.3V nie podają napięcia. Sprawdź ciągłość toru zasilania USB przez bezpiecznik PTC oraz diodę zabezpieczającą D1_M7, przelutuj zimny lut, wymień bezpiecznik i przywróć zasilanie procesora ATmega328P.',
+      hints: [
+        'Zmierz napięcie na wejściu J1_USB_B pin 1 (5.0 V z kabla USB jest obecne).',
+        'Zmierz napięcie przed i za bezpiecznikiem F1_500MA: przed jest 5.0 V, za jest 0.0 V. W trybie Ω bezpiecznik wykazuje przerwę (OL).',
+        'Sprawdź diodę D1_M7 na spodzie płytki: matowy, ziarnisty lut na wyprowadzeniu to zimny lut. Przelutuj go kolbą (3) i wstaw sprawny bezpiecznik F1 (0.5 A).',
+      ],
+    },
+    'builtin-laptop-ppbus-short': {
+      title: 'MacBook Pro: Zwarcie głównej szyny zasilania PPBUS_G3H',
+      description: 'Płyta główna MacBook Pro A1708 (820-00840) całkowicie martwa: pobiera 5V 0.03A z miernika USB-C, szyna PPBUS_G3H ma 0.00 V i wykazuje zwarcie 0.2 Ω do masy. Bezpiecznik F7000 jest spalony. Zlokalizuj pęknięty kondensator ceramiczny C7050 świecący na kamerze termowizyjnej FLIR, usuń zwarcie plecionką, wymień bezpiecznik i przywróć 12.6V zasilania.',
+      hints: [
+        'Włącz zasilanie z limitem OCP lub wstrzyknij 1 V: kondensator C7050 błyskawicznie rozgrzewa się w kamerze termowizyjnej!',
+        'Przy wyłączonym zasilaniu zmierz rezystancję od TP_PPBUS do masy TP_GND multimetrem w trybie Ω (odczyt 0.2 Ω).',
+        'Użyj plecionki rozlutowniczej (4), aby usunąć mostek zwarciowy pod C7050, wstaw nowy bezpiecznik F7000 (3 A) i włącz zasilanie.',
+      ],
+    },
+    'builtin-gpu-vcore-short': {
+      title: 'Karta graficzna GPU: Przebity MOSFET 12V PCIe na sekcji VRM',
+      description: 'Karta graficzna NVIDIA GeForce RTX natychmiast wyłącza zasilacz ATX po włączeniu PC (zadziałanie zabezpieczenia SCP). Linia 12V na złączu 8-pin PCIe ma 0.05 Ω do masy. Użyj limitu OCP lub kamery termowizyjnej, aby zlokalizować przebity klucz DrMOS Q1, zbierz zwarcie plecionką, wymień bezpiecznik i przywróć zasilanie rdzenia GPU.',
+      hints: [
+        'Włącz zasilanie bench z OCP 100 mA: zwarty tranzystor fazy Q1 natychmiast emituje ciepło w podczerwieni.',
+        'W trybie rezystancji Ω sprawdź wejście 12V na TP_12V_PCIE do TP_GND (twarde zwarcie 0.05 Ω).',
+        'Usuń mostek zwarciowy z sekcji zasilania DrMOS, wstaw nowy bezpiecznik 10 A i zweryfikuj czy niebieska dioda D_GPU_OK zaświeci.',
+      ],
+    },
+    'builtin-phone-recovery': {
+      title: 'Smartfon: Odzyskiwanie danych po zalaniu (korozja VDD_MAIN)',
+      description: 'Płyta główna smartfona po kontakcie z cieczą nie włącza się i nie reaguje na ładowarkę. Klientce zależy na odzyskaniu bezcennych zdjęć z pamięci NAND. Korozja przerwała ścieżkę zasilania i utworzyła zimny lut na rezystorze pomiarowym R0500. Przywróć ciągłość szyny VDD_MAIN, przelutuj skorodowany punkt i odzyskaj dane.',
+      hints: [
+        'Zmierz napięcie na punkcie baterii TP_BAT_VCC: 3.8 V jest obecne.',
+        'Zmierz napięcie TP_VDD_MAIN: odczyt wynosi 0.0 V. Sprawdź ciągłość ścieżki i rezystor pomiarowy R0500 na górnej warstwie miedzi.',
+        'Odnajdź skorodowaną przerwę wzdłuż ścieżki VDD_MAIN przy R0500. Przelutuj punkt lutownicą (3) lub postaw mostek cynowy / kynar (6).',
+      ],
+    },
   },
   categories: {
     beginner: 'Dla początkujących',
@@ -534,6 +581,7 @@ export const DICT_EN: I18nDict = {
     shortcuts: 'Keyboard shortcuts (?)',
     togglePanel: 'Toggle panel',
     report: 'Repair report',
+    tickets: 'Service Desk & Repair Tickets',
   },
   bench: {
     rework: 'Rework',
@@ -746,6 +794,51 @@ export const DICT_EN: I18nDict = {
         'Turn on the bench power supply and check voltages with the DMM in V⎓ mode on TP_5V and TP_SENS. Logic rail is 5.0 V, but the sensor rail is at 0 V!',
         'Switch off power and switch DMM to Ω resistance mode. Measure from TP_SENS to TP_GND — reads ~0 Ω, indicating a dead short.',
         'Inspect C2_SENS on the bottom layer: find the solder bridge blob under the MLCC, wick it away, replace C2_SENS (10 µF), and replace blown fuse F1 (1 A).',
+      ],
+    },
+    'builtin-esp32-ldo-short': {
+      title: 'ESP32 DevKit: 3.3V Rail Short Circuit',
+      description: 'An ESP32 DevKit V1 board powered via 5V USB. The red power LED D1_PWR remains dark, and the 3.3V system rail is dead (0.0 V). Use the Multimeter in Diode/Ω mode or Golden Board Reference to trace the short, wick away the solder bridge on the 3.3V capacitor C2, replace the blown polyfuse F1, and restore 3.3V system power.',
+      hints: [
+        'Probe TP_5V (USB 5V) and TP_3V3 (System 3.3V) with the multimeter in V⎓ mode: TP_3V3 reads 0.0 V, and power LED D1_PWR is unlit.',
+        'Turn Power OFF and switch the DMM to Ω mode. Probe between TP_3V3 and TP_GND: it reads ~0 Ω, revealing a dead short to ground on the 3.3V rail.',
+        'Flip the board (F) to inspect the solder pads of C2_OUT on the bottom layer. Use Desoldering wick (4) to clear the solder bridge, replace blown fuse F1 (0.5 A), and power ON.',
+      ],
+    },
+    'builtin-arduino-polyfuse': {
+      title: 'Arduino Uno: Dead Over USB',
+      description: 'An Arduino Uno R3 board connected via USB Type-B cable. The green ON power LED is dark, and the 5V and 3.3V rails read 0.0 V. Check continuity from the USB connector through the PTC polyfuse F1 and protection diode D1, reflow the cold joint, replace the blown polyfuse, and restore Arduino power.',
+      hints: [
+        'Measure voltage at J1_USB_B pin 1 with the DMM in V⎓ mode: 5.0 V is present from the USB cable.',
+        'Check voltage before and after polyfuse F1: 5.0 V is present at pin 1, but 0.0 V at pin 2. Turn power OFF and check resistance across F1 (reads OL instead of ~0.2 Ω).',
+        'Inspect protection diode D1_M7 on the bottom layer: reflow the dull cold solder joint with the soldering iron (3), replace F1 with a fresh 0.5 A fuse, and power ON.',
+      ],
+    },
+    'builtin-laptop-ppbus-short': {
+      title: 'MacBook Pro: PPBUS_G3H Short Circuit',
+      description: 'MacBook Pro logic board A1708 (820-00840) completely dead: draws 5V 0.03A from USB-C amp meter, PPBUS_G3H reads 0.00 V and has 0.2 Ω short to ground. Polyfuse F7000 is open. Locate the cracked MLCC capacitor C7050 heating up on thermal IR, remove the short, replace the blown fuse, and restore 12.6V system power.',
+      hints: [
+        'Turn Power ON and watch the Thermal IR camera view (or switch to 1V voltage injection): capacitor C7050 glows hot under current!',
+        'Turn Power OFF and check resistance from TP_PPBUS to TP_GND with the DMM (0.2 Ω short).',
+        'Use Desolder Wick (4) to remove the solder bridge / cracked capacitor under C7050, replace fuse F7000, and power ON.',
+      ],
+    },
+    'builtin-gpu-vcore-short': {
+      title: 'GPU Desktop: 12V PCIe High-Side MOSFET Short',
+      description: 'GeForce RTX graphics card trips ATX power supply immediately on boot (SCP shutdown). Resistance on the 8-pin 12V PCIe connector is 0.05 Ω to ground. Use Bench OCP or voltage injection to detect the shorted DrMOS power stage Q1 under the Thermal camera, wick the short, replace the fuse, and restore GPU rail operation.',
+      hints: [
+        'Turn Power ON with Bench OCP (100 mA) or use 1V injection: the shorted power stage Q1 heats up rapidly on Thermal IR view.',
+        'With Power OFF, measure from TP_12V_PCIE to TP_GND in Ω mode: it confirms a dead short to ground.',
+        'Wick away the short bridge on the DrMOS stage, replace fuse F_PCIE with a fresh fuse, and verify that blue D_GPU_OK lights up.',
+      ],
+    },
+    'builtin-phone-recovery': {
+      title: 'Smartphone Data Recovery: Corroded VDD_MAIN',
+      description: 'A water-damaged smartphone logic board cannot boot or charge. Family photos and vital records are stored on the encrypted NAND flash. Liquid corrosion severed the main power trace and created a cold joint on battery sense resistor R0500. Restore VDD_MAIN line continuity, reflow the corroded solder joint, and recover client data.',
+      hints: [
+        'Measure voltage at TP_BAT_VCC: 3.8 V battery voltage is present.',
+        'Probe TP_VDD_MAIN: it reads 0.0 V. Check continuity across current sense resistor R0500 on the top copper layer.',
+        'Inspect the corroded cut along trace VDD_MAIN and pad R0500. Reflow the joint or bridge the gap with solder / jumper wire (6).',
       ],
     },
   },

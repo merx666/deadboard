@@ -27,6 +27,7 @@ import {
 import { installPart, removePart, toggleCold } from '../../ops';
 import { BOTH_GAP, type Camera } from '../../render/camera';
 import type { Sim } from '../../sim';
+import { compareNetToGolden } from '../../spice/reference';
 import type { Board, Component, LedColor } from '../../types';
 import type { Solver } from '../../verify';
 import { sfxClick, sfxSolder } from '../audio';
@@ -56,6 +57,7 @@ export interface InspectPanelHost {
   setSelectedCompId(id: string | null): void;
   setCompSearch(q: string): void;
   setFaultClass(cls: FaultClass): void;
+  probeNetWithDmm?(net: number): void;
 }
 
 export class InspectPanelController {
@@ -72,9 +74,45 @@ export class InspectPanelController {
     const c = board.components.find((x) => x.id === selectedCompId) ?? null;
 
     if (!c) {
+      const isPl = getLang() === 'pl';
       const netName = selectedNet >= 0 ? conn.netNames[selectedNet] : null;
       const ni = selectedNet >= 0 ? sim?.nodeOfNet.get(selectedNet) : undefined;
       const v = ni !== undefined && sim?.source ? sim.V[ni] : null;
+      const comparison = selectedNet >= 0 ? compareNetToGolden(board, conn, selectedNet, v) : null;
+
+      const goldenCardHtml = comparison && comparison.status !== 'ground'
+        ? `
+        <div class="card" style="border-left: 3px solid ${comparison.status === 'short' ? 'var(--danger)' : comparison.status === 'match' ? 'var(--ok)' : 'var(--warn)'}">
+          <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>${isPl ? 'Wzorzec płyty (Golden Sample)' : 'Golden Reference'}</span>
+            <span class="badge ${comparison.status === 'short' ? 'fail' : comparison.status === 'match' ? 'pass' : 'warn'}">
+              ${comparison.status === 'short' ? (isPl ? '⚠️ ZWARCIE DO MASY' : '⚠️ SHORT TO GND') :
+                comparison.status === 'open' ? (isPl ? '⚡ PRZERWA (OL)' : '⚡ OPEN LINE (OL)') :
+                comparison.status === 'drift' ? (isPl ? '📉 ODCHYŁKA' : '📉 VALUE DRIFT') :
+                (isPl ? '✓ W NORMIE' : '✓ IN SPEC')}
+            </span>
+          </div>
+          <dl class="kv">
+            <dt>${isPl ? 'Dioda (wzorzec)' : 'Diode (Ref)'}</dt>
+            <dd><b>${this.host.esc(comparison.reference.diodeReverse.text)}</b> <span class="sub" style="font-size:0.75rem">(${isPl ? 'COM na GND' : 'COM to GND'})</span></dd>
+            <dt>${isPl ? 'Dioda (bieżący)' : 'Diode (Live)'}</dt>
+            <dd><b style="${comparison.status === 'short' ? 'color:var(--danger)' : ''}">${this.host.esc(comparison.live.diodeReverse.text)}</b></dd>
+            <dt>${isPl ? 'Rezystancja (wzorzec)' : 'Resistance (Ref)'}</dt>
+            <dd>${this.host.esc(comparison.reference.resistanceToGnd.text)}</dd>
+            <dt>${isPl ? 'Rezystancja (bieżący)' : 'Resistance (Live)'}</dt>
+            <dd><b style="${comparison.status === 'short' ? 'color:var(--danger)' : ''}">${this.host.esc(comparison.live.resistanceToGnd.text)}</b></dd>
+          </dl>
+          <div class="callout" style="margin-top:8px">
+            <span class="h">${isPl ? 'Diagnoza laboratoryjna' : 'Bench Diagnosis'}</span>
+            <span>${this.host.esc(comparison.diagnosis[isPl ? 'pl' : 'en'])}</span>
+          </div>
+          <button class="btn sm primary" id="act-probe-gnd" style="width:100%;margin-top:8px">
+            ${icon('meter', 13)}
+            <span>${isPl ? 'Podłącz multimetr (Sonda + na linię, COM na masę)' : 'Probe with DMM (Red to Net, COM to GND)'}</span>
+          </button>
+        </div>
+      ` : '';
+
       const renderCompRows = () => {
         const q = this.host.getCompSearch().trim().toLowerCase();
         const filtered = q
@@ -117,12 +155,19 @@ export class InspectPanelController {
               : `<div class="muted">Select a component, pad, or trace in the viewport to inspect parameters and perform rework.</div>`
           }
         </div>
+        ${goldenCardHtml}
         <div class="card">
           <div class="card-title">Components (${board.components.length})</div>
           <input type="text" id="inp-comp-search" placeholder="Search ref or type (e.g. U2, C29, resistor)…" value="${this.host.esc(this.host.getCompSearch())}" style="width:100%;margin-bottom:8px" />
           <div class="stack" id="comp-list-box">${renderCompRows()}</div>
         </div>
       `;
+
+      sideBodyEl.querySelector('#act-probe-gnd')?.addEventListener('click', () => {
+        if (selectedNet >= 0 && this.host.probeNetWithDmm) {
+          this.host.probeNetWithDmm(selectedNet);
+        }
+      });
 
       const bindCompClicks = () => {
         sideBodyEl.querySelectorAll<HTMLButtonElement>('[data-pick-comp]').forEach((b) => {

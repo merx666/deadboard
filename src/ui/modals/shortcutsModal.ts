@@ -52,6 +52,7 @@ export class ShortcutsModalController {
               <div class="sc-card">
                 <h4>${isPl ? 'Operacje Warsztatu' : 'Bench Actions'}</h4>
                 <div class="sc-row"><span>${isPl ? 'Zasilanie płyty (Wł/Wył)' : 'Power On / Off'}</span><span class="sc-kbd">P</span></div>
+                <div class="sc-row"><span>${isPl ? 'Biuro Zleceń Serwisowych' : 'Service Desk &amp; Tickets'}</span><span class="sc-kbd">T</span></div>
                 <div class="sc-row"><span>${isPl ? 'DMM: Zamroź wynik (Hold)' : 'DMM: Data Hold'}</span><span class="sc-kbd">D</span></div>
                 <div class="sc-row"><span>${isPl ? 'DMM: Zerowanie / Delta (Rel)' : 'DMM: Relative Δ (Null)'}</span><span class="sc-kbd">U</span></div>
                 <div class="sc-row"><span>${isPl ? 'DMM: Min / Max / Średnia' : 'DMM: Min / Max / Avg'}</span><span class="sc-kbd">M</span></div>
