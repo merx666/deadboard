@@ -77,6 +77,9 @@ export class ThermalModel {
   private readonly byId = new Map<string, PartNode>();
   /** Extra conductance (W/K) from a cell into the copper planes (pads on plane nets). */
   private readonly planeG: Float64Array;
+  private readonly qBuf: Float64Array;
+  private readonly tnBuf: Float64Array;
+  private idle = true;
   sources: HeatSource[] = [];
   /** Heat delivered by sources during the last step (W), for tool feedback. */
   sourcePower = 0;
@@ -97,6 +100,8 @@ export class ThermalModel {
     this.frost = new Float64Array(n);
     this.ipa = new Float64Array(n);
     this.planeG = new Float64Array(n);
+    this.qBuf = new Float64Array(n);
+    this.tnBuf = new Float64Array(n);
     for (const c of board.components) this.addPart(c);
     this.markPlanes();
   }
@@ -118,7 +123,15 @@ export class ThermalModel {
     }
   }
 
-  addSource(s: HeatSource) { this.sources.push(s); }
+  addSource(s: HeatSource) {
+    this.sources.push(s);
+    this.idle = false;
+  }
+
+  /** Whether the board is settled at ambient with no active heat/frost/IPA films. */
+  isIdle(): boolean {
+    return this.idle && this.sources.length === 0;
+  }
 
   private cellAt(xmm: number, ymm: number): number {
     const i = Math.min(this.nx - 1, Math.max(0, Math.floor(xmm / (this.dx * 1e3))));
@@ -147,18 +160,25 @@ export class ThermalModel {
 
   /** Sets dissipated power per component id (W). */
   setPower(p: Map<string, number>) {
-    for (const n of this.parts) n.P = Math.max(0, p.get(n.c.id) ?? 0);
+    for (const n of this.parts) {
+      n.P = Math.max(0, p.get(n.c.id) ?? 0);
+      if (n.P > 0) this.idle = false;
+    }
   }
 
   /** Advances the model by `dt` seconds (internally sub-stepped for stability). */
   step(dt: number) {
     if (!(dt > 0)) return; // dt = 0 (e.g. the first animation frame) would divide by zero
+    if (this.idle && this.sources.length === 0) {
+      this.time += dt;
+      this.sourcePower = 0;
+      return;
+    }
     const hmax = (0.9 * this.Ccell) / (4 * this.Glat + this.Gair);
     const nsub = Math.max(1, Math.ceil(dt / hmax));
     const h = dt / nsub;
-    const { nx, ny, T, Ccell, Glat, Gair } = this;
+    const { nx, ny, T, Ccell, Glat, Gair, qBuf: q, tnBuf: Tn } = this;
     const amb = this.k.ambient;
-    const q = new Float64Array(T.length);
     let planeT = 0;
     for (const v of T) planeT += v;
     planeT /= T.length;
@@ -217,7 +237,6 @@ export class ThermalModel {
         for (const i of n.cells) q[i] += flow;
       }
       // plate: explicit conduction + convection
-      const Tn = new Float64Array(T.length);
       for (let j = 0; j < ny; j++) {
         for (let i = 0; i < nx; i++) {
           const k = j * nx + i, t0 = T[k];
@@ -249,6 +268,18 @@ export class ThermalModel {
       this.time += h;
     }
     this.sourcePower = srcP;
+    if (this.sources.length === 0) {
+      let active = false;
+      for (const n of this.parts) {
+        if (n.P > 0 || n.frost > 0 || n.ipa > 0 || Math.abs(n.T - amb) >= 0.005) { active = true; break; }
+      }
+      if (!active) {
+        for (let k = 0; k < T.length; k++) {
+          if (this.frost[k] > 0 || this.ipa[k] > 0 || Math.abs(T[k] - amb) >= 0.005) { active = true; break; }
+        }
+      }
+      if (!active) this.idle = true;
+    }
   }
 
   /** Board cell temperature under a pad, and the part body temperature. */
@@ -356,18 +387,21 @@ export class ThermalModel {
   }
 
   freezeSpray(xmm: number, ymm: number, rmm = 8, thickness = 1e-4) {
+    this.idle = false;
     this.disc(xmm, ymm, rmm, (k) => { this.frost[k] += thickness; this.T[k] = Math.min(this.T[k], -40); });
     for (const n of this.partsIn(xmm, ymm, rmm)) { n.frost += thickness; n.T = Math.min(n.T, -40); }
   }
 
   /** Isopropyl alcohol: a liquid film (default 20 µm) over the area. */
   applyIpa(xmm: number, ymm: number, rmm = 10, thickness = 2e-5) {
+    this.idle = false;
     this.disc(xmm, ymm, rmm, (k) => { this.ipa[k] += thickness; });
     for (const n of this.partsIn(xmm, ymm, rmm)) n.ipa += thickness;
   }
 
   /** Rosin film over an area (rosin method). */
   applyRosin(xmm: number, ymm: number, rmm = 8) {
+    this.idle = false;
     for (const n of this.partsIn(xmm, ymm, rmm)) { n.rosin = 1; n.rosinMelt = 0; }
   }
 
@@ -397,7 +431,10 @@ export class ThermalModel {
 
   reset() {
     this.T.fill(this.k.ambient); this.frost.fill(0); this.ipa.fill(0);
-    for (const n of this.parts) { n.T = this.k.ambient; n.frost = 0; n.ipa = 0; n.rosin = 0; n.rosinMelt = 0; }
+    for (const n of this.parts) { n.T = this.k.ambient; n.P = 0; n.frost = 0; n.ipa = 0; n.rosin = 0; n.rosinMelt = 0; }
+    this.sources = [];
+    this.sourcePower = 0;
+    this.idle = true;
     this.time = 0;
   }
 }

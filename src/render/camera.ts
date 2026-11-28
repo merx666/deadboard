@@ -169,7 +169,7 @@ export class Camera {
     }
   }
 
-  tick(dt: number) {
+  tick(dt: number): boolean {
     const k = 1 - Math.exp(-14 * dt);
     this.pitch += (this.targetPitch - this.pitch) * k;
     this.yaw += (this.targetYaw - this.yaw) * k;
@@ -177,6 +177,12 @@ export class Camera {
     if (Math.abs(this.targetPitch - this.pitch) < 0.05) this.pitch = this.targetPitch;
     if (Math.abs(this.targetYaw - this.yaw) < 0.05) this.yaw = this.targetYaw;
     if (Math.abs(this.targetFlipT - this.flipT) < 0.002) this.flipT = this.targetFlipT;
+    return !this.isSettled();
+  }
+
+  /** Whether camera orientation and flip transition have settled at their target. */
+  isSettled(): boolean {
+    return this.pitch === this.targetPitch && this.yaw === this.targetYaw && this.flipT === this.targetFlipT;
   }
 
   matrices(widthPx: number, heightPx: number): { viewProj: M4; eye: V3; isBack: boolean } {

@@ -270,13 +270,14 @@ export class PcbApp {
   private mobile = wantsMobileLayout();
   /** Touch gestures on the board (any layout): tap = tool, one finger pans (orbits in 3D), pinch zooms. */
   private gestures = new TouchGestures({
-    tap: (x, y) => this.touchTap(x, y),
-    pan: (dx, dy) => this.camera.panScreen(dx, dy, Math.max(1, this.canvas.clientHeight)),
+    tap: (x, y) => { this.touchTap(x, y); this.invalidateFrame(); },
+    pan: (dx, dy) => { this.camera.panScreen(dx, dy, Math.max(1, this.canvas.clientHeight)); this.invalidateFrame(); },
     orbit: (dx, dy) => this.orbitBy(dx, dy),
     zoom: (f, x, y) => {
       const r = this.canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.camera.zoomAt(f, (x - r.left) * dpr, (y - r.top) * dpr, Math.max(1, r.width * dpr), Math.max(1, r.height * dpr), this.board.thickness);
+      this.invalidateFrame();
     },
   }, () => (this.camera.mode === '3d' ? 'orbit' : 'pan'));
   /** Probe a touch tap places (no right-click on touch); auto = chosen by the meter, not the player. */
@@ -295,6 +296,14 @@ export class PcbApp {
 
   private lastFrameMs = performance.now();
   private rafId = 0;
+  private rafPending = false;
+  private needsRender = true;
+  private pageVisible = typeof document === 'undefined' ? true : !document.hidden;
+  private canvasVisible = true;
+  private thermalHudClock = 0;
+  private visibilityHandler: (() => void) | null = null;
+  private canvasObserver: IntersectionObserver | null = null;
+  private resizeObserver: ResizeObserver | null = null;
 
   // DOM refs
   private layoutEl!: HTMLElement;
@@ -349,6 +358,33 @@ export class PcbApp {
       setTimeout(() => void this.openBoardCreator(), 50);
     }
 
+    this.visibilityHandler = () => {
+      this.pageVisible = !document.hidden;
+      if (this.pageVisible) this.invalidateFrame();
+    };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+    if (typeof IntersectionObserver !== 'undefined') {
+      this.canvasObserver = new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        this.canvasVisible = entry.isIntersecting;
+        if (this.canvasVisible) this.invalidateFrame();
+      });
+      this.canvasObserver.observe(this.canvas);
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.invalidateFrame());
+      this.resizeObserver.observe(this.canvas);
+    }
+
+    this.invalidateFrame();
+  }
+
+  private invalidateFrame() {
+    this.needsRender = true;
+    if (this.rafPending || !this.pageVisible || !this.canvasVisible || !this.renderer) return;
+    this.rafPending = true;
+    this.lastFrameMs = performance.now();
     this.rafId = requestAnimationFrame(this.loop);
   }
 
@@ -875,8 +911,8 @@ export class PcbApp {
         const w = padWorld(c, p).at;
         return { x: w[0], y: w[1], side: p.layers === 'B' ? 'B' : p.layers === 'F' ? 'F' : c.side };
       },
-      focus: (x: number, y: number, halfH = 10, side?: Side) => { this.camera.bothSides = false; this.camera.focusAt(x, y, halfH, side); this.renderUI(); },
-      fit: () => this.camera.fitBoard(this.board.w, this.board.h),
+      focus: (x: number, y: number, halfH = 10, side?: Side) => { this.camera.bothSides = false; this.camera.focusAt(x, y, halfH, side); this.renderUI(); this.invalidateFrame(); },
+      fit: () => { this.camera.fitBoard(this.board.w, this.board.h); this.invalidateFrame(); },
       side: () => this.camera.side,
       /** Board point (mm) → page pixel (CSS px), on the given side's copper surface. */
       toScreen: (x: number, y: number, side: Side = this.camera.side) => {
@@ -1163,6 +1199,7 @@ export class PcbApp {
     }
     this.refreshProbes();
     this.updateThermalPower();
+    this.invalidateFrame();
   }
 
   /** Consequences of a fresh solve: parts that overloaded burn out (then re-solve). */
@@ -1731,6 +1768,7 @@ export class PcbApp {
     });
     q('#btn-fit').addEventListener('click', () => {
       this.camera.fitBoard(this.board.w, this.board.h);
+      this.invalidateFrame();
     });
     q('#viz-select').addEventListener('change', (e) => {
       this.vizMode = (e.target as HTMLSelectElement).value as VizMode;
@@ -1753,6 +1791,7 @@ export class PcbApp {
     });
     q('#preheat').addEventListener('change', (e) => {
       this.preheatTemp = Number((e.target as HTMLSelectElement).value) || 0;
+      this.invalidateFrame();
       if (!this.preheatTemp && this.thermal) this.thermal.sources = this.thermal.sources.filter((x) => x.kind !== 'preheat');
     });
     q('#psu-mode').addEventListener('change', (e) => {
@@ -1918,7 +1957,7 @@ export class PcbApp {
         this.updateTopButtons();
       });
     });
-    q('#m-fit')?.addEventListener('click', () => this.camera.fitBoard(this.board.w, this.board.h));
+    q('#m-fit')?.addEventListener('click', () => { this.camera.fitBoard(this.board.w, this.board.h); this.invalidateFrame(); });
     q('#m-mode')?.addEventListener('click', () => {
       this.camera.setMode(this.camera.mode === '2d' ? '3d' : '2d');
       this.renderUI();
@@ -2133,6 +2172,7 @@ export class PcbApp {
         if (this.dragMoved) {
           this.canvas.classList.add('panning');
           this.camera.panScreen(dx, dy, Math.max(1, this.canvas.clientHeight));
+          this.invalidateFrame();
         }
       } else if (this.dragMode === 'orbit') {
         if (this.dragMoved) this.orbitBy(dx, dy);
@@ -2147,6 +2187,7 @@ export class PcbApp {
     this.cursorSide = resolved?.side ?? this.camera.side;
     this.hovered = resolved ? pickAt(this.board, resolved.pt, resolved.side, this.vizMode === 'xray') : null;
     this.renderTopHud();
+    this.invalidateFrame();
   }
 
   private orbitBy(dx: number, dy: number) {
@@ -2155,6 +2196,7 @@ export class PcbApp {
     this.updateTopButtons();
     if (this.camera.side !== prevSide) this.renderTopHud(); // orbited over to the other face
     if (this.camera.mode !== prevMode) this.renderTutorial();
+    this.invalidateFrame();
   }
 
   /** A touch tap on the board: the active tool at that point (the meter places the active probe). */
@@ -2221,6 +2263,7 @@ export class PcbApp {
     const { sx, sy, w, h } = this.canvasPt(e);
     const factor = Math.pow(1.0015, e.deltaY);
     this.camera.zoomAt(factor, sx, sy, w, h, this.board.thickness);
+    this.invalidateFrame();
   }
 
   private onKeyDown(e: KeyboardEvent) {
@@ -2347,6 +2390,7 @@ export class PcbApp {
     this.checkContinuityBeep();
     this.renderDmm();
     this.renderTutorial();
+    this.invalidateFrame();
   }
 
   private checkContinuityBeep() {
@@ -2377,6 +2421,7 @@ export class PcbApp {
   }
 
   private applyToolAt(pt: V2, side: Side) {
+    this.invalidateFrame();
     const xray = this.vizMode === 'xray';
     const hit = pickAt(this.board, pt, side, xray);
 
@@ -2766,10 +2811,10 @@ export class PcbApp {
       const hsPart = hs.part ? ` · ${hs.part.ref}` : '';
       thermalHud = `
         <span class="sb-item" style="color:#ff6b4a;font-weight:600;" title="IR Hotspot: [${hs.xmm.toFixed(1)}, ${hs.ymm.toFixed(1)}] mm">
-          🔥 MAX <span class="v">${hs.T.toFixed(1)} °C${hsPart}</span>
+          🔥 MAX <span class="v" id="hud-tmax">${hs.T.toFixed(1)} °C${hsPart}</span>
         </span>
         <span class="sb-item" style="color:#60a5fa;font-weight:600;" title="IR Coldspot: [${cs.xmm.toFixed(1)}, ${cs.ymm.toFixed(1)}] mm">
-          ❄️ MIN <span class="v">${cs.T.toFixed(1)} °C</span>
+          ❄️ MIN <span class="v" id="hud-tmin">${cs.T.toFixed(1)} °C</span>
         </span>
       `;
     }
@@ -2784,6 +2829,7 @@ export class PcbApp {
       ${hoverTxt ? `<span class="sb-item"><span class="v">${this.esc(hoverTxt)}</span></span>` : ''}
       ${this.authorMode ? `<span class="sb-item warn"><span class="sb-dot warn"></span>Author mode</span>` : ''}
     `;
+    this.invalidateFrame();
   }
 
   private renderDmm() {
@@ -3195,6 +3241,7 @@ export class PcbApp {
       b.classList.toggle('active', b.dataset.tab === this.activeTab);
     });
     this.renderSideBody();
+    this.invalidateFrame();
   }
 
   /**
@@ -3825,6 +3872,10 @@ export class PcbApp {
   }
 
   private loop = (now: number) => {
+    if (!this.pageVisible || !this.canvasVisible) {
+      this.rafPending = false;
+      return;
+    }
     const dt = Math.min(0.05, (now - this.lastFrameMs) / 1000);
     this.lastFrameMs = now;
     // thermal state evolves in real time (heating while powered, cooling, frost melting, IPA drying)
@@ -3870,16 +3921,31 @@ export class PcbApp {
       }
       if (!this.powerOn && !this.boot.history.length) { this.psuClock += dt; if (this.psuClock >= 0.1) { this.psuClock = 0; this.renderScope(); } }
     }
-    if (this.vizMode === 'thermal' && this.powerOn && this.thermal) {
-      const nowSec = performance.now() / 1000;
-      if (this.thermal.maxTemp() > 85 && nowSec - this.lastThermalAlarm > 4.5) {
-        this.lastThermalAlarm = nowSec;
-        sfxThermalAlarm();
+    if (this.vizMode === 'thermal' && this.thermal && (!this.thermal.isIdle() || this.powerOn)) {
+      this.thermalHudClock += dt;
+      if (this.thermalHudClock >= 0.15) {
+        this.thermalHudClock = 0;
+        const tmaxEl = this.mount.querySelector('#hud-tmax');
+        const tminEl = this.mount.querySelector('#hud-tmin');
+        if (tmaxEl && tminEl) {
+          const hs = this.thermal.hotspot();
+          const cs = this.thermal.coldspot();
+          tmaxEl.textContent = `${hs.T.toFixed(1)} °C${hs.part ? ` · ${hs.part.ref}` : ''}`;
+          tminEl.textContent = `${cs.T.toFixed(1)} °C`;
+        }
+      }
+      if (this.powerOn) {
+        const nowSec = performance.now() / 1000;
+        if (this.thermal.maxTemp() > 85 && nowSec - this.lastThermalAlarm > 4.5) {
+          this.lastThermalAlarm = nowSec;
+          sfxThermalAlarm();
+        }
       }
     }
     this.camera.tick(dt);
     const tutSteps = this.tutorialOpen ? getTutorialSteps(this.activeScenario.id) : null;
     const tutStep = tutSteps ? tutSteps[Math.max(0, Math.min(tutSteps.length - 1, this.tutorialStep))] : null;
+    this.needsRender = false;
     this.renderer.render(this.camera, {
       board: this.board,
       conn: this.conn,
@@ -3903,11 +3969,40 @@ export class PcbApp {
         ? { pos: tutStep.target.pos, side: tutStep.target.side, radius: tutStep.target.radius }
         : null,
     });
-    this.rafId = requestAnimationFrame(this.loop);
+    const hasParticles = this.renderer.hasActiveParticles();
+    const hasTutRing = Boolean(tutStep?.target);
+    const hasHotspotPulse = Boolean(this.vizMode === 'thermal' && this.thermal && this.thermal.hotspot().T > 25.5);
+    const hasHighlightPulse = this.selectedNet >= 0 || this.selectedCompId !== null || this.hovered !== null;
+    const keepAlive =
+      this.needsRender ||
+      !this.camera.isSettled() ||
+      this.flex.active ||
+      this.preheatTemp > 0 ||
+      this.powerOn ||
+      Boolean(this.scopeProbe && !this.scopePaused) ||
+      Boolean(this.thermal && !this.thermal.isIdle()) ||
+      hasParticles ||
+      hasTutRing ||
+      hasHotspotPulse ||
+      hasHighlightPulse;
+    if (keepAlive && this.pageVisible && this.canvasVisible) {
+      this.rafId = requestAnimationFrame(this.loop);
+    } else {
+      this.rafPending = false;
+    }
   };
 
   destroy() {
     cancelAnimationFrame(this.rafId);
+    this.rafPending = false;
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = null;
+    }
+    this.canvasObserver?.disconnect();
+    this.canvasObserver = null;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.renderer?.destroy();
   }
 }

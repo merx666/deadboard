@@ -75,6 +75,14 @@ function run() {
       for (let k = 0; k < 3; k++) assert(Math.sign(dragRight(c)) === want, `${name}: looking up at the underside, near edge ${invert ? 'against' : 'follows'} the drag (drag ${k + 1})`);
     }
   }
+  {
+    const c = new Camera();
+    assert(c.isSettled(), 'fresh camera starts settled');
+    c.setMode('3d');
+    assert(!c.isSettled(), 'setMode(3d) starts camera animation');
+    settle(c);
+    assert(c.isSettled(), 'camera returns to settled after converging');
+  }
   console.log('CAMERA TESTS PASSED (grab orbit: top side, tilted past face-on, Bottom button, underside after orbiting over the edge, invert toggle)');
 }
 

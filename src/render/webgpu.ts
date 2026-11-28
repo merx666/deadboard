@@ -301,6 +301,10 @@ export class WebGPURenderer {
   private particles: Particle[] = [];
   private lastTickTime = performance.now();
 
+  hasActiveParticles(): boolean {
+    return this.particles.length > 0;
+  }
+
   private startTime = performance.now();
   private outlineCache = new WeakMap<Board, { poly: V2[]; tris: number[] }>();
 

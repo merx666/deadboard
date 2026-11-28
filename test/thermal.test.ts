@@ -107,7 +107,19 @@ function run() {
     assert(caps.some((c) => m.partSurface(c.id).rosin > 0.9), 'cool parts keep their white film');
   }
 
-  console.log('THERMAL TESTS PASSED (energy conservation, part thermal resistance, injection CC limit, camera / freeze spray / IPA find the short, IR emissivity, rosin method)');
+  // ---- idle settled state: skips ambient PDE stepping cleanly until heated/sprayed ----
+  {
+    const m = new ThermalModel(b);
+    assert(m.isIdle(), 'fresh thermal model starts idle at ambient');
+    m.step(1);
+    assert(m.isIdle() && Math.abs(m.maxTemp() - THERMAL_DEFAULTS.ambient) < 1e-9, 'idle step advances time cleanly without drift');
+    m.freezeSpray(40, 20, 4);
+    assert(!m.isIdle(), 'freezeSpray wakes thermal model out of idle');
+    m.reset();
+    assert(m.isIdle(), 'reset returns thermal model to idle');
+  }
+
+  console.log('THERMAL TESTS PASSED (energy conservation, part thermal resistance, injection CC limit, camera / freeze spray / IPA find the short, IR emissivity, rosin method, idle early-out)');
 }
 
 run();
