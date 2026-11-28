@@ -31,7 +31,7 @@ for (const part of SUPPLIER_PARTS) {
 
   assert(part.mpn && part.mpn.length > 0, `Part ${part.id} missing mpn`);
   assert(part.manufacturer && part.manufacturer.length > 0, `Part ${part.id} missing manufacturer`);
-  assert(part.lcsc && part.lcsc.startsWith('C'), `Part ${part.id} missing valid LCSC code: ${part.lcsc}`);
+  assert(part.lcsc?.startsWith('C'), `Part ${part.id} missing valid LCSC code: ${part.lcsc}`);
   assert(part.pcbwayPart && part.pcbwayPart.length > 0, `Part ${part.id} missing pcbwayPart`);
   assert(part.namePl && part.namePl.length > 0, `Part ${part.id} missing Polish name`);
   assert(part.nameEn && part.nameEn.length > 0, `Part ${part.id} missing English name`);
@@ -253,22 +253,18 @@ assert(findPartById('non-existent-part-id-xyz') === undefined, 'findPartById ret
 }
 
 // 8. LCSC & Manufacturer code exact lookups
-{
-  assert(searchSupplierParts('C8734').some((p) => p.id === 'stm32f103c8t6-bluepill'), 'LCSC C8734 finds STM32F103');
-  assert(searchSupplierParts('C14877').some((p) => p.id === 'atmega328p-arduino'), 'LCSC C14877 finds ATmega328P');
-  assert(searchSupplierParts('C84683').some((p) => p.id === 'ch340g'), 'LCSC C84683 finds CH340G');
-  assert(searchSupplierParts('C7593').some((p) => p.id === 'ne555p'), 'LCSC C7593 finds NE555P');
-  assert(searchSupplierParts('C7442').some((p) => p.id === 'lm358p'), 'LCSC C7442 finds LM358P');
-  assert(searchSupplierParts('C16581').some((p) => p.id === 'tp4056'), 'LCSC C16581 finds TP4056');
-  assert(searchSupplierParts('C165948').some((p) => p.id === 'usb-c-16p-tht-smd'), 'LCSC C165948 finds USB-C receptacle');
-  assert(searchSupplierParts('C15849').some((p) => p.id === 'ams1117-33'), 'LCSC C15849 finds AMS1117-3.3');
-}
+assert(searchSupplierParts('C8734').some((p) => p.id === 'stm32f103c8t6-bluepill'), 'LCSC C8734 finds STM32F103');
+assert(searchSupplierParts('C14877').some((p) => p.id === 'atmega328p-arduino'), 'LCSC C14877 finds ATmega328P');
+assert(searchSupplierParts('C84683').some((p) => p.id === 'ch340g'), 'LCSC C84683 finds CH340G');
+assert(searchSupplierParts('C7593').some((p) => p.id === 'ne555p'), 'LCSC C7593 finds NE555P');
+assert(searchSupplierParts('C7442').some((p) => p.id === 'lm358p'), 'LCSC C7442 finds LM358P');
+assert(searchSupplierParts('C16581').some((p) => p.id === 'tp4056'), 'LCSC C16581 finds TP4056');
+assert(searchSupplierParts('C165948').some((p) => p.id === 'usb-c-16p-tht-smd'), 'LCSC C165948 finds USB-C receptacle');
+assert(searchSupplierParts('C15849').some((p) => p.id === 'ams1117-33'), 'LCSC C15849 finds AMS1117-3.3');
 
 // 9. Utility functions
-{
-  assert(stripDiacritics('zażółć gęślą jaźń') === 'zazolc gesla jazn', 'stripDiacritics handles all Polish letters');
-  assert(normalizeSearchTerm('  PŁYTKA-100  ') === 'plytka-100', 'normalizeSearchTerm strips spaces and diacritics');
-}
+assert(stripDiacritics('zażółć gęślą jaźń') === 'zazolc gesla jazn', 'stripDiacritics handles all Polish letters');
+assert(normalizeSearchTerm('  PŁYTKA-100  ') === 'plytka-100', 'normalizeSearchTerm strips spaces and diacritics');
 
 // 10. Whitespace, casing, and unit conversions
 {
@@ -311,8 +307,8 @@ assert(findPartById('non-existent-part-id-xyz') === undefined, 'findPartById ret
   // 3. ATmega328P-PU & AU (Arduino Uno MCU, LCSC C14877)
   const atmegaAu = findPartById('atmega328p-arduino');
   const atmegaPu = findPartById('atmega328p-pu');
-  assert(atmegaAu && atmegaAu.lcsc === 'C14877', 'ATmega328P-AU present');
-  assert(atmegaPu && atmegaPu.pkg.includes('DIP-28'), 'ATmega328P-PU DIP-28 present');
+  assert(atmegaAu?.lcsc === 'C14877', 'ATmega328P-AU present');
+  assert(atmegaPu?.pkg.includes('DIP-28'), 'ATmega328P-PU DIP-28 present');
 
   // 4. CH340C / CH340G USB to UART converter (LCSC C84683)
   const ch340c = findPartById('ch340c');
@@ -513,12 +509,14 @@ assert(findPartById('non-existent-part-id-xyz') === undefined, 'findPartById ret
 
   // Validate RP2040 presence in CSV
   const u1Line = csvLines.find((line) => line.includes('U1'));
-  assert(u1Line !== undefined && u1Line.includes('RP2040'), 'U1 RP2040 present in BOM CSV');
+  assert(u1Line !== undefined, 'U1 row present in BOM CSV');
+  assert(u1Line.includes('RP2040'), 'U1 RP2040 present in BOM CSV');
   assert(u1Line.includes('C2040'), 'U1 has LCSC C2040 in BOM CSV');
 
   // Validate WS2812B presence in CSV
   const d1Line = csvLines.find((line) => line.includes('D1'));
-  assert(d1Line !== undefined && d1Line.includes('WS2812B'), 'D1 WS2812B present in BOM CSV');
+  assert(d1Line !== undefined, 'D1 row present in BOM CSV');
+  assert(d1Line.includes('WS2812B'), 'D1 WS2812B present in BOM CSV');
   assert(d1Line.includes('C114586'), 'D1 has LCSC C114586 in BOM CSV');
 
   // 13.2 JSON Export Test
@@ -532,10 +530,10 @@ assert(findPartById('non-existent-part-id-xyz') === undefined, 'findPartById ret
   assert(rGroupJson !== undefined, 'R1, R2 item present in JSON BOM');
   assert(rGroupJson.quantity === 2, 'R1, R2 item quantity is 2');
   assert(rGroupJson['Comment/Designator'] === 'R1, R2', 'Comment/Designator alias matches');
-  assert(rGroupJson['Quantity'] === 2, 'Quantity alias matches');
+  assert(rGroupJson.Quantity === 2, 'Quantity alias matches');
   assert(rGroupJson['Footprint/Package'].length > 0, 'Footprint/Package is present');
-  assert(rGroupJson['MPN'].length > 0, 'MPN is present');
-  assert(rGroupJson['Description'].length > 0, 'Description is present');
+  assert(rGroupJson.MPN.length > 0, 'MPN is present');
+  assert(rGroupJson.Description.length > 0, 'Description is present');
 
   const u1Json = parsed.find((item) => item.designator === 'U1');
   assert(u1Json !== undefined && u1Json.mpn === 'RP2040', 'U1 RP2040 present in JSON BOM');

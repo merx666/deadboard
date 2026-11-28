@@ -106,14 +106,19 @@ async function run() {
   assert(op.converged, 'schematic-backed board converges');
 
   // ---- discrete devices: resolved by part number, pin maps net-checked ----
-  const devStat = lib.devices.report.reduce<Record<string, number>>((m, d) => ((m[d.status] = (m[d.status] ?? 0) + 1), m), {});
+  const devStat: Record<string, number> = {};
+  for (const d of lib.devices.report) {
+    devStat[d.status] = (devStat[d.status] ?? 0) + 1;
+  }
   assert((devStat.modelled ?? 0) >= 60, `discrete devices modelled: ${devStat.modelled}`);
   eq(devStat.rejected ?? 0, 0, 'device pin maps rejected by net checks');
   eq(lib.devices.convention.pad1, 'A', 'this board: diode pad 1 = anode');
   // Backlight enable chain from device physics: Q7707 (series dual N-FET) → R7788/R7789 → Q7706 P-FET.
   const chain = (drive: [string, number][]) => {
     const c = structuredClone(nl.circuit);
-    drive.forEach(([n, v], i) => c.elements.push({ kind: 'V', name: `VDRV${i}`, n: [n, '0'], wave: { type: 'dc', v } }));
+    for (const [i, [n, v]] of drive.entries()) {
+      c.elements.push({ kind: 'V', name: `VDRV${i}`, n: [n, '0'], wave: { type: 'dc', v } });
+    }
     const en = new Engine(c), o = en.op();
     assert(o.converged, 'enable-chain op converges');
     if (drive.length === 2) {

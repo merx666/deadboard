@@ -22,17 +22,20 @@ function part(ref: string, kind: ComponentKind, nets: string[], value = 0, pins:
     pins, body: { shape: 'box', w: 1, h: 0.5, z: 0.5 }, state: { populated: true, reversed: false, burnt: false, cold: [] },
   };
 }
-const mk = (): Board => (x0 = 0, {
-  w: 120, h: 30, thickness: 1.0, traces: [], vias: [], blobs: [], jumpers: [], zones: [], silk: [], texts: [], nextId: 1,
-  components: [
-    part('J1', 'battery', ['P5V', 'GND'], 5, { '+': '1', '-': '2' }),
-    part('R1', 'resistor', ['P5V', 'OUT'], 10e3),
-    part('R2', 'resistor', ['OUT', 'GND'], 10e3),
-    part('C1', 'capacitor', ['OUT', 'GND'], 1e-6),
-    part('U1', 'ic', ['P5V', 'OUT', 'GND', 'NC1']),
-    part('TP1', 'testpoint', ['OUT'], 0, { '1': '1' }),
-  ],
-});
+const mk = (): Board => {
+  x0 = 0;
+  return {
+    w: 120, h: 30, thickness: 1.0, traces: [], vias: [], blobs: [], jumpers: [], zones: [], silk: [], texts: [], nextId: 1,
+    components: [
+      part('J1', 'battery', ['P5V', 'GND'], 5, { '+': '1', '-': '2' }),
+      part('R1', 'resistor', ['P5V', 'OUT'], 10e3),
+      part('R2', 'resistor', ['OUT', 'GND'], 10e3),
+      part('C1', 'capacitor', ['OUT', 'GND'], 1e-6),
+      part('U1', 'ic', ['P5V', 'OUT', 'GND', 'NC1']),
+      part('TP1', 'testpoint', ['OUT'], 0, { '1': '1' }),
+    ],
+  };
+};
 const get = (b: Board, ref: string) => b.components.find((c) => c.ref === ref)!;
 const topo = (b: Board) => topology(b, buildConnectivity(b), 'test');
 const vOut = (b: Board) => { const conn = buildConnectivity(b); const s = simulateSpice(b, conn); const k = s.nodeOfNet.get(conn.netNames.indexOf('OUT')); return k === undefined ? null : s.V[k]; };

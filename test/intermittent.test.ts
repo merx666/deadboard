@@ -20,10 +20,13 @@ function part(ref: string, kind: ComponentKind, nets: string[], value = 0, pins:
     pins, body: { shape: 'box', w: 1, h: 0.5, z: 0.5 }, state: { populated: true, reversed: false, burnt: false, cold: [] },
   };
 }
-const mk = (r2Ohms = 10e3): Board => (x0 = 0, {
-  w: 80, h: 30, thickness: 1.0, traces: [], vias: [], blobs: [], jumpers: [], zones: [], silk: [], texts: [], nextId: 1,
-  components: [part('J1', 'battery', ['P5V', 'GND'], 5, { '+': '1', '-': '2' }), part('R1', 'resistor', ['P5V', 'OUT'], 10e3), part('R2', 'resistor', ['OUT', 'GND'], r2Ohms)],
-});
+const mk = (r2Ohms = 10e3): Board => {
+  x0 = 0;
+  return {
+    w: 80, h: 30, thickness: 1.0, traces: [], vias: [], blobs: [], jumpers: [], zones: [], silk: [], texts: [], nextId: 1,
+    components: [part('J1', 'battery', ['P5V', 'GND'], 5, { '+': '1', '-': '2' }), part('R1', 'resistor', ['P5V', 'OUT'], 10e3), part('R2', 'resistor', ['OUT', 'GND'], r2Ohms)],
+  };
+};
 const vOut = (b: Board) => { const conn = buildConnectivity(b); const s = simulateSpice(b, conn); const k = s.nodeOfNet.get(conn.netNames.indexOf('OUT')); return k === undefined ? null : s.V[k]; };
 const env = (temp: number, flex = 0): Environment => ({ partTemp: () => temp, flexAt: () => flex });
 

@@ -2,19 +2,32 @@
 // WebGPU context conflict is permanently prevented, interactive HUD hover works,
 // underside 3D rendering functions, and all board presets load.
 import { Hero3DViewer, getComponentHudInfo } from '../src/home/hero3d';
+import type { Component } from '../src/types';
+
+type Hero3DTestHandle = {
+  activeScenario: { board: { w: number; h: number } };
+  render(): void;
+  camera: { side: 'F' | 'B' };
+  autoOrbit: boolean;
+  projectedComps: Array<{ comp: Component; center: [number, number] }>;
+  setHoveredComponent(comp: Component | null): void;
+  clearHover(): void;
+};
+
+const g = globalThis as unknown as { window?: unknown; document?: unknown };
 
 function assert(c: unknown, m: string): asserts c { if (!c) throw new Error(m); }
 
-if (typeof (globalThis as any).window === 'undefined') {
-  (globalThis as any).window = {
+if (typeof g.window === 'undefined') {
+  g.window = {
     devicePixelRatio: 1,
     addEventListener: () => {},
     removeEventListener: () => {},
   };
 }
 
-if (typeof (globalThis as any).document === 'undefined') {
-  (globalThis as any).document = {
+if (typeof g.document === 'undefined') {
+  g.document = {
     createElement: () => ({
       className: '',
       setAttribute: () => {},
@@ -24,7 +37,7 @@ if (typeof (globalThis as any).document === 'undefined') {
 }
 
 // Minimal Canvas & Context2D mock for Node testing
-function createMockCanvas(width = 800, height = 450): { canvas: HTMLCanvasElement; hudMock: any; drawOps: string[] } {
+function createMockCanvas(width = 800, height = 450) {
   const drawOps: string[] = [];
   const ctx2d = {
     canvas: null as unknown,
@@ -102,31 +115,34 @@ function createMockCanvas(width = 800, height = 450): { canvas: HTMLCanvasElemen
   });
   assert(lastLoadingState === false, 'Initial loading state must be false');
 
+  const v = viewer as unknown as Hero3DTestHandle;
+  const h = () => v;
+
   // Verify initial board scenario is ESP32 (fast zero-latency default)
-  assert((viewer as any).activeScenario.board.w === 28.5, 'Default hero board must be ESP32 (width 28.5mm)');
-  assert((viewer as any).activeScenario.board.h === 51.5, 'Default hero board must be ESP32 (height 51.5mm)');
+  assert(h().activeScenario.board.w === 28.5, 'Default hero board must be ESP32 (width 28.5mm)');
+  assert(h().activeScenario.board.h === 51.5, 'Default hero board must be ESP32 (height 51.5mm)');
 
   // Verify render calls Canvas2D without errors
-  (viewer as any).render();
+  v.render();
   assert(canvas.width > 0 && canvas.height > 0, 'Canvas dimensions must be valid');
   assert(drawOps.length > 0, 'Canvas operations must have been performed');
 
   // Verify presets can be switched
   void viewer.loadDemoBoard('pico');
-  assert((viewer as any).activeScenario.board.w === 21.0, 'Pico board width must be 21mm');
-  (viewer as any).render();
+  assert(h().activeScenario.board.w === 21.0, 'Pico board width must be 21mm');
+  v.render();
 
   void viewer.loadDemoBoard('arduino');
-  assert((viewer as any).activeScenario.board.w === 68.6, 'Arduino board width must be 68.6mm');
-  (viewer as any).render();
+  assert(h().activeScenario.board.w === 68.6, 'Arduino board width must be 68.6mm');
+  v.render();
 
   void viewer.loadDemoBoard('zero');
-  assert((viewer as any).activeScenario.board.w === 65.0, 'Pi Zero board width must be 65mm');
-  (viewer as any).render();
+  assert(h().activeScenario.board.w === 65.0, 'Pi Zero board width must be 65mm');
+  v.render();
 
   void viewer.loadDemoBoard('esp32');
-  assert((viewer as any).activeScenario.board.w === 28.5, 'ESP32 board width must be 28.5mm');
-  (viewer as any).render();
+  assert(h().activeScenario.board.w === 28.5, 'ESP32 board width must be 28.5mm');
+  v.render();
 
   // Test Camera and Orbit controls
   const initialOrbit = viewer.toggleAutoOrbit();
@@ -134,27 +150,27 @@ function createMockCanvas(width = 800, height = 450): { canvas: HTMLCanvasElemen
 
   // Verify Bottom side switching and underside view calculation
   viewer.setSide('B');
-  assert((viewer as any).camera.side === 'B', 'Camera side must switch to Bottom');
+  assert(h().camera.side === 'B', 'Camera side must switch to Bottom');
   assert(viewer.isUndersideView() === true, 'Underside view must be true when camera side is B');
 
   // Render underside in 3D: exercises bottom copper traces, pads, and silkscreen projection
-  (viewer as any).render();
+  v.render();
 
   viewer.setSide('F');
-  assert((viewer as any).camera.side === 'F', 'Camera side must switch to Top');
+  assert(h().camera.side === 'F', 'Camera side must switch to Top');
   assert(viewer.isUndersideView() === false, 'Underside view must be false for normal top view');
 
   viewer.resetCamera();
-  assert((viewer as any).autoOrbit === true, 'Reset must re-enable auto orbit');
+  assert(v.autoOrbit === true, 'Reset must re-enable auto orbit');
 
   // Test HUD tooltip and interactive hover
   void viewer.init();
-  (viewer as any).render();
+  v.render();
 
-  const projected = (viewer as any).projectedComps as Array<any>;
+  const projected = v.projectedComps;
   assert(projected.length > 0, 'Projected components list must be populated during 3D render');
 
-  const targetComp = projected.find(p => p.comp.ref === 'U2_ESP32') || projected[0];
+  const targetComp = projected.find((p) => p.comp.ref === 'U2_ESP32') || projected[0];
   assert(targetComp, 'Target component must be present in projected list');
 
   // Test hit detection with findComponentAt
@@ -162,13 +178,13 @@ function createMockCanvas(width = 800, height = 450): { canvas: HTMLCanvasElemen
   assert(hit !== null && hit.ref === targetComp.comp.ref, 'findComponentAt must locate component by center coordinates');
 
   // Test HUD update on hover
-  (viewer as any).setHoveredComponent(hit);
+  v.setHoveredComponent(hit);
   assert(viewer.getHoveredComponent()?.ref === hit.ref, 'Hovered component must be tracked');
   assert(hudMock.classList.contains('active'), 'HUD element must have "active" class when hovering');
   assert(hudMock.innerHTML.includes(hit.ref), 'HUD HTML content must display component ref');
 
   // Test HUD fade-out on clearHover
-  (viewer as any).clearHover();
+  v.clearHover();
   assert(viewer.getHoveredComponent() === null, 'Hovered component must be null after clearHover');
   assert(!hudMock.classList.contains('active'), 'HUD element must remove "active" class after clearHover');
 
@@ -184,7 +200,7 @@ function createMockCanvas(width = 800, height = 450): { canvas: HTMLCanvasElemen
     footprint: 'MODULE-ESP32',
     pads: Array(38).fill({}),
     at: [14.25, 25.75]
-  } as any;
+  } as unknown as Component;
 
   const esp32Info = getComponentHudInfo(esp32Comp);
   assert(esp32Info.ref === 'U2_ESP32', 'Component ref must match');
@@ -199,7 +215,7 @@ function createMockCanvas(width = 800, height = 450): { canvas: HTMLCanvasElemen
     footprint: 'SOT-223',
     pads: Array(4).fill({}),
     at: [10, 10]
-  } as any;
+  } as unknown as Component;
 
   const regInfo = getComponentHudInfo(regComp);
   assert(regInfo.supplierPartId.includes('C15849'), 'AMS1117 supplier part ID must resolve to C15849');
@@ -211,7 +227,7 @@ function createMockCanvas(width = 800, height = 450): { canvas: HTMLCanvasElemen
     footprint: '0805',
     pads: Array(2).fill({}),
     at: [5, 5]
-  } as any;
+  } as unknown as Component;
 
   const passiveInfo = getComponentHudInfo(passiveComp);
   assert(passiveInfo.ref === 'C1', 'Passive ref must match');

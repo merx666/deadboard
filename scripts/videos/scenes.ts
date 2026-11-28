@@ -282,7 +282,7 @@ export const SCENES: Scene[] = [
       await t.clickPad('R2', '2');
       await t.clickPad('D2', '2', { button: 'right' });
       const o = await meter(t, /^OL$/, 'R2 to D2 anode');
-      await t.say(`D2\'s anode should connect straight to R2. Ω between them: **${o}**.`, {
+      await t.say(`D2's anode should connect straight to R2. Ω between them: **${o}**.`, {
         step: 'Step 4 · Third fault', why: 'There is no trace for it on the top: the connection runs on the bottom layer. Flip the board and follow it from pad to pad.',
       });
       await t.clear();
@@ -362,7 +362,7 @@ export const SCENES: Scene[] = [
       await t.clickPad('J1', '1');
       await t.clickPad('TP2', '1', { button: 'right' });
       const r = await meter(t, /^\d\.\d Ω$/, 'J1+ to GND');
-      await t.say(`J1\'s + pin to ground (TP2): **${r}**. The 5 V input is **shorted** to ground.`, {
+      await t.say(`J1's + pin to ground (TP2): **${r}**. The 5 V input is **shorted** to ground.`, {
         step: 'Step 2 · Look for a short', why: 'A healthy input reads high here: the loads draw only milliamps. Under 10 Ω, a 5 V supply would push amps: that is what blew the fuse.',
       });
       await t.clear();
@@ -579,7 +579,7 @@ export const SCENES: Scene[] = [
       await t.clickPad('D1', '1');
       await t.clickPad('TP2', '1', { button: 'right' });
       const o = await meter(t, /^OL$/, 'D1 cathode to GND');
-      await t.say(`D1 stays dark even though it has its own resistor. Power off, Ω from D1\'s cathode to ground: **${o}**.`, {
+      await t.say(`D1 stays dark even though it has its own resistor. Power off, Ω from D1's cathode to ground: **${o}**.`, {
         step: 'Step 3 · The LED', why: 'An LED\'s cathode must reach ground to complete its loop. OL means its return path is broken.',
       });
       await t.clear();
@@ -749,7 +749,7 @@ export const SCENES: Scene[] = [
       const sw = await t.padOnNet('L1', /3V3_SW/);
       await t.focus(sw.x, sw.y, 5, sw.side);
       await t.key('o');
-      await t.highlightPad('L1', (await t.page.evaluate((r) => (window as any).deadboard.pads(r), 'L1') as { name: string; net: string }[]).find((q) => /3V3_SW/.test(q.net))!.name, 'switch node');
+      await t.highlightPad('L1', ((await t.page.evaluate((r) => (window as unknown as { deadboard: { pads: (ref: string) => { name: string; net: string }[] } }).deadboard.pads(r), 'L1')).find((q) => /3V3_SW/.test(q.net))!.name), 'switch node');
       await t.clickBoard(sw.x, sw.y, sw.side);
       await t.clear();
       await t.say('Oscilloscope (O) on the 3.3 V converter\'s **switch node**, where its inductor L1 is driven: a **flat line**.', {

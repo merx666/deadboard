@@ -140,7 +140,7 @@ async function run() {
   {
     const e = deck('sub\nV1 in 0 1\nX1 in out 0 DIV\n.subckt DIV a b g\nR1 a b 1k\nR2 b g 1k\n.ends\n.end');
     const sw = e.dc('V1', 0, 4, 1);
-    sw.points.forEach((p, i) => near(p.nodes.get('out'), i / 2, 1e-9, `sweep point ${i}`));
+    sw.points.forEach((p, i) => { near(p.nodes.get('out'), i / 2, 1e-9, `sweep point ${i}`); });
     const ctl = deck('e\nV1 a 0 2\nE1 b 0 a 0 3\nRL b 0 1k\nG1 0 c a 0 1m\nRC c 0 1k\n.end').op();
     near(ctl.nodes.get('b'), 6, 1e-9, 'VCVS gain');
     near(ctl.nodes.get('c'), 2, 1e-9, 'VCCS transconductance');

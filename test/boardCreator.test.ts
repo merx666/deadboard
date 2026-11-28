@@ -64,7 +64,7 @@ assert(r1.kind === 'resistor' && r1.value === 1000, 'R1 is a 1k resistor');
 
 const d1 = customSc.board.components.find((c) => c.ref === 'D1')!;
 assert(d1.kind === 'led', 'D1 is an LED');
-assert(d1.pins['A'] && d1.pins['K'], 'D1 has A and K pins');
+assert(d1.pins.A && d1.pins.K, 'D1 has A and K pins');
 
 const c1 = customSc.board.components.find((c) => c.ref === 'C1')!;
 assert(c1.kind === 'capacitor', 'C1 is a capacitor');
@@ -238,7 +238,7 @@ assert(drcEdge.errors.some((e: string) => e.includes('krawędzi') || e.includes(
 
 // 11d. Missing power or ground connection fails DRC
 const noPwrBoard = JSON.parse(JSON.stringify(customSc.board));
-noPwrBoard.components = noPwrBoard.components.filter((c: any) => c.kind !== 'battery' && !c.ref.startsWith('J'));
+noPwrBoard.components = noPwrBoard.components.filter((c: { kind: string; ref: string }) => c.kind !== 'battery' && !c.ref.startsWith('J'));
 noPwrBoard.traces = [];
 const drcNoPwr = checkDrc(noPwrBoard);
 assert(drcNoPwr.passed === false, 'Board without power source fails DRC');
