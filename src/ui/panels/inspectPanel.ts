@@ -55,6 +55,7 @@ export interface InspectPanelHost {
   openPartsBin(c: Component | null): void;
   environment(): { partTemp: (id: string) => number | undefined; flexAt: (x: number, y: number) => number };
   setSelectedCompId(id: string | null): void;
+  setSelectedNet?(net: number): void;
   setCompSearch(q: string): void;
   setFaultClass(cls: FaultClass): void;
   probeNetWithDmm?(net: number): void;
@@ -136,29 +137,29 @@ export class InspectPanelController {
           .join('');
         const tail =
           filtered.length > 120
-            ? `<div class="muted" style="padding-top:4px">Showing 120 of ${filtered.length} matches — refine search above</div>`
+            ? `<div class="muted" style="padding-top:4px">${isPl ? `Pokazano 120 z ${filtered.length} dopasowań — zawęź wyszukiwanie` : `Showing 120 of ${filtered.length} matches — refine search above`}</div>`
             : '';
-        return (rows || `<div class="muted">No matching components.</div>`) + tail;
+        return (rows || `<div class="muted">${isPl ? 'Brak pasujących komponentów.' : 'No matching components.'}</div>`) + tail;
       };
 
       sideBodyEl.innerHTML = `
         <div class="card">
-          <div class="card-title">Selection</div>
+          <div class="card-title">${isPl ? 'Wybrana sieć / element' : 'Selection'}</div>
           ${
             netName
               ? `
             <dl class="kv">
-              <dt>Net</dt><dd>${this.host.esc(netName)}</dd>
-              <dt>Potential</dt><dd>${v !== null ? `${v.toFixed(3)} V` : powerOn ? 'Floating' : 'Unpowered'}</dd>
+              <dt>${isPl ? 'Sieć' : 'Net'}</dt><dd>${this.host.esc(netName)}</dd>
+              <dt>${isPl ? 'Potencjał' : 'Potential'}</dt><dd>${v !== null ? `${v.toFixed(3)} V` : powerOn ? (isPl ? 'Wisząca (Floating)' : 'Floating') : (isPl ? 'Brak zasilania' : 'Unpowered')}</dd>
             </dl>
           `
-              : `<div class="muted">Select a component, pad, or trace in the viewport to inspect parameters and perform rework.</div>`
+              : `<div class="muted">${isPl ? 'Kliknij element, pad lub ścieżkę na płytce, aby zbadać parametry i wykonać naprawę.' : 'Select a component, pad, or trace in the viewport to inspect parameters and perform rework.'}</div>`
           }
         </div>
         ${goldenCardHtml}
         <div class="card">
-          <div class="card-title">Components (${board.components.length})</div>
-          <input type="text" id="inp-comp-search" placeholder="Search ref or type (e.g. U2, C29, resistor)…" value="${this.host.esc(this.host.getCompSearch())}" style="width:100%;margin-bottom:8px" />
+          <div class="card-title">${isPl ? `Komponenty / Components (${board.components.length})` : `Components (${board.components.length})`}</div>
+          <input type="text" id="inp-comp-search" placeholder="${isPl ? 'Szukaj oznaczenia lub typu (np. U2, C29, resistor)…' : 'Search ref or type (e.g. U2, C29, resistor)…'}" value="${this.host.esc(this.host.getCompSearch())}" style="width:100%;margin-bottom:8px" />
           <div class="stack" id="comp-list-box">${renderCompRows()}</div>
         </div>
       `;
@@ -208,6 +209,17 @@ export class InspectPanelController {
 
     const isPl = getLang() === 'pl';
     const cSim = powerOn && sim ? sim.comps.get(c.id) : undefined;
+    const liveTemp = this.host.environment().partTemp(c.id);
+    const displayTemp = liveTemp ?? (cSim ? 25 + cSim.p * (c.kind === 'resistor' ? 185 : 130) : undefined);
+    const tempColor = displayTemp === undefined
+      ? ''
+      : displayTemp >= 70
+        ? 'color:var(--danger);font-weight:700'
+        : displayTemp >= 45
+          ? 'color:var(--warn);font-weight:600'
+          : displayTemp <= 20
+            ? 'color:#60a5fa;font-weight:600'
+            : '';
     const bands = c.kind === 'resistor' && c.state.populated && !c.state.burnt ? resistorBands(c.value) : null;
     const bandColorCss = (idx: number) => {
       const rgb = idx < 0 ? GOLD_RGB : BAND_RGB[idx];
@@ -215,21 +227,51 @@ export class InspectPanelController {
     };
 
     const e12 = e12Values(10, 1000000);
+    const padItems = conn.padItem.get(c);
+    const pinRowsHtml = c.pads.map((p, pi) => {
+      const itemIdx = padItems?.[pi];
+      const netIdx = itemIdx !== undefined ? conn.net[itemIdx] : -1;
+      const nName = netIdx >= 0 ? conn.netNames[netIdx] : (p.net ?? 'NC');
+      const ni = netIdx >= 0 ? sim?.nodeOfNet.get(netIdx) : undefined;
+      const pv = powerOn && ni !== undefined && sim?.source ? sim.V[ni] : null;
+      const isCold = c.state.cold.includes(pi);
+      const isLifted = c.state.lifted?.includes(pi) ?? false;
+      const badge = isLifted
+        ? `<span class="badge fail">${isPl ? 'ODPAD' : 'LIFT'}</span>`
+        : isCold
+          ? `<span class="badge warn">${isPl ? 'ZIMNY' : 'COLD'}</span>`
+          : '';
+      return `
+        <div class="row" style="justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
+          <button class="btn ghost sm" data-inspect-net="${netIdx}" style="flex:1;justify-content:space-between;min-width:0;padding:2px 6px" ${netIdx < 0 ? 'disabled' : ''}>
+            <span class="mono" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis">${this.host.esc(p.name)} → <b>${this.host.esc(nName)}</b></span>
+            <span class="sub mono" style="font-size:11.5px">${pv !== null ? `${pv.toFixed(2)}V` : ''}${badge}</span>
+          </button>
+          ${netIdx >= 0 && this.host.probeNetWithDmm ? `<button class="btn ghost icon sm" data-probe-net="${netIdx}" title="${isPl ? 'Zmierz DMM względem GND' : 'Probe to GND with DMM'}">${icon('meter', 13)}</button>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    const stateLabel = !c.state.populated
+      ? (isPl ? 'Brak elementu' : 'Unpopulated')
+      : c.state.burnt
+        ? (isPl ? 'Spalony (przerwa)' : 'Damaged (open)')
+        : (isPl ? 'Obsadzony' : 'Populated');
 
     sideBodyEl.innerHTML = `
       <div class="card">
         <div class="card-title">
-          <button class="btn ghost sm" id="btn-comp-back" style="padding:0 4px">${icon('chevronLeft', 14)}<span>Components</span></button>
+          <button class="btn ghost sm" id="btn-comp-back" style="padding:0 4px">${icon('chevronLeft', 14)}<span>${isPl ? 'Wszystkie' : 'Components'}</span></button>
           <span class="badge info">${this.host.esc(c.ref)}</span>
         </div>
         <div class="card-title lg">${this.host.esc(KIND_NAMES[c.kind])}</div>
         <dl class="kv">
-          <dt>State</dt><dd>${!c.state.populated ? 'Unpopulated' : c.state.burnt ? 'Damaged (open)' : 'Populated'}${c.state.reversed ? ' · Reversed' : ''}${c.state.cold.length ? ` · ${c.state.cold.length} cold joint` : ''}</dd>
-          <dt>Value</dt><dd>${this.host.esc(marking(c))}</dd>
+          <dt>${isPl ? 'Stan' : 'State'}</dt><dd>${stateLabel}${c.state.reversed ? (isPl ? ' · Odwrócony 180°' : ' · Reversed') : ''}${c.state.cold.length ? (isPl ? ` · ${c.state.cold.length} zimny lut` : ` · ${c.state.cold.length} cold joint`) : ''}</dd>
+          <dt>${isPl ? 'Wartość' : 'Value'}</dt><dd>${this.host.esc(marking(c))}</dd>
           ${
             bands
               ? `
-            <dt>Color code</dt>
+            <dt>${isPl ? 'Kod paskowy' : 'Color code'}</dt>
             <dd>
               <span class="res-bands">
                 <span class="res-band" style="background:${bandColorCss(bands[0])}"></span>
@@ -244,29 +286,42 @@ export class InspectPanelController {
           ${
             cSim
               ? `
-            <dt>Drop / current</dt><dd>${cSim.v.toFixed(3)} V · ${(cSim.i * 1000).toFixed(2)} mA</dd>
-            <dt>Power / temp</dt><dd>${(cSim.p * 1000).toFixed(1)} mW · ${(25 + cSim.p * (c.kind === 'resistor' ? 185 : 130)).toFixed(0)} °C</dd>
+            <dt>${isPl ? 'Spadek / prąd' : 'Drop / current'}</dt><dd>${cSim.v.toFixed(3)} V · ${(cSim.i * 1000).toFixed(2)} mA</dd>
+            <dt>${isPl ? 'Moc strat' : 'Dissipation'}</dt><dd>${(cSim.p * 1000).toFixed(1)} mW</dd>
+          `
+              : ''
+          }
+          ${
+            displayTemp !== undefined
+              ? `
+            <dt>${isPl ? 'Temperatura' : 'Temperature'}</dt><dd style="${tempColor}">${displayTemp.toFixed(1)} °C</dd>
           `
               : ''
           }
         </dl>
         <div class="callout">
-          <span class="h">Reference note</span>
+          <span class="h">${isPl ? 'Notatka inżynierska' : 'Reference note'}</span>
           <span>${this.host.esc(
             c.kind === 'resistor'
-              ? 'Read the 4 bands left-to-right toward the gold tolerance band: Digit 1, Digit 2, Multiplier (10^n). Example: Brown-Black-Red = 1-0 × 10² = 1 kΩ.'
+              ? (isPl ? 'Odczytaj 4 paski od lewej ku złotemu paskowi tolerancji: Cyfra 1, Cyfra 2, Mnożnik (10^n). Np. Brąz-Czarny-Czerwony = 10 × 10² = 1 kΩ.' : 'Read the 4 bands left-to-right toward the gold tolerance band: Digit 1, Digit 2, Multiplier (10^n). Example: Brown-Black-Red = 1-0 × 10² = 1 kΩ.')
               : c.kind === 'led'
-                ? 'Look for the flat notch on the rim and the larger internal cathode anvil flag. Verify polarity in Diode mode (•◄|).'
+                ? (isPl ? 'Szukaj ściętej krawędzi obudowy lub większego wewnętrznego kowadełka katody (K). Polaryzację sprawdzisz trybem Diody (•◄|).' : 'Look for the flat notch on the rim and the larger internal cathode anvil flag. Verify polarity in Diode mode (•◄|).')
                 : c.kind === 'diode'
-                  ? 'The silver/white band marks the Cathode (K). A healthy silicon diode drops ~0.6–0.7 V forward and reads OL reversed.'
+                  ? (isPl ? 'Srebrny lub biały pasek oznacza katodę (K). Sprawna dioda krzemowa daje spadek ~0.6–0.7 V w kierunku przewodzenia i OL zaporowo.' : 'The silver/white band marks the Cathode (K). A healthy silicon diode drops ~0.6–0.7 V forward and reads OL reversed.')
                   : c.kind === 'switch'
-                    ? '4-pin tactile switches pair two legs internally on each side (1-1 and 2-2). Pressing bridges side 1 to side 2.'
+                    ? (isPl ? '4-pinowe przyciski taktowe mają pary zwarte wewnątrz (1-1 oraz 2-2). Naciśnięcie zwiera stronę 1 ze stroną 2.' : '4-pin tactile switches pair two legs internally on each side (1-1 and 2-2). Pressing bridges side 1 to side 2.')
                     : c.kind === 'fuse'
-                      ? 'Check for downstream shorts (Ω mode or 100 mA limit + Thermal view) before replacing a blown fuse.'
-                      : 'Probe pads in V DC (Power ON) or Ω / Diode mode (Power OFF) to trace connectivity.',
+                      ? (isPl ? 'Przed wymianą spalonego bezpiecznika sprawdź zwarcia za nim (tryb Ω lub limit 100 mA + kamera termowizyjna).' : 'Check for downstream shorts (Ω mode or 100 mA limit + Thermal view) before replacing a blown fuse.')
+                      : (isPl ? 'Mierz pady w trybie V DC (zasilanie WŁ) lub Ω / Dioda (zasilanie WYŁ), aby porównać ze Wzorcem.' : 'Probe pads in V DC (Power ON) or Ω / Diode mode (Power OFF) to trace connectivity.'),
           )}</span>
         </div>
       </div>
+
+      ${c.pads.length ? `
+      <div class="card">
+        <div class="card-title">${isPl ? `Wyprowadzenia i sieci (${c.pads.length})` : `Pads &amp; Nets (${c.pads.length})`}</div>
+        <div class="stack" style="gap:0">${pinRowsHtml}</div>
+      </div>` : ''}
 
       <div class="card">
         <div class="card-title">${isPl ? 'Prace serwisowe' : 'Rework'}</div>
@@ -351,6 +406,22 @@ export class InspectPanelController {
     sideBodyEl.querySelector('#btn-comp-back')?.addEventListener('click', () => {
       this.host.setSelectedCompId(null);
       this.render();
+    });
+    sideBodyEl.querySelectorAll<HTMLButtonElement>('[data-inspect-net]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const net = Number(b.dataset.inspectNet);
+        if (net >= 0) {
+          this.host.setSelectedCompId(null);
+          this.host.setSelectedNet?.(net);
+          this.host.renderUI();
+        }
+      });
+    });
+    sideBodyEl.querySelectorAll<HTMLButtonElement>('[data-probe-net]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const net = Number(b.dataset.probeNet);
+        if (net >= 0) this.host.probeNetWithDmm?.(net);
+      });
     });
     sideBodyEl.querySelector('#act-toggle-sw')?.addEventListener('click', () => {
       c.state.closed = !c.state.closed;

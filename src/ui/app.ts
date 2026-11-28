@@ -3503,6 +3503,9 @@ export class PcbApp {
         setSelectedCompId: (id) => {
           this.selectedCompId = id;
         },
+        setSelectedNet: (net) => {
+          this.selectedNet = net;
+        },
         setCompSearch: (q) => {
           this.compSearch = q;
         },

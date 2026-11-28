@@ -166,6 +166,72 @@ const inspectPanel = new InspectPanelController({
 inspectPanel.render();
 assert(mockEl.innerHTML.includes('Components'), 'InspectPanel should render component list when no part selected');
 
+// Selected component shows real thermal temperature + Pads & Nets pinout
+selectedCompId = board.components[0].id;
+const hotInspect = new InspectPanelController({
+  getBoard: () => board,
+  getConn: () => buildConnectivity(board),
+  getSim: () => null,
+  isPowerOn: () => false,
+  getSelectedCompId: () => selectedCompId,
+  getSelectedNet: () => -1,
+  getCompSearch: () => '',
+  isAuthorMode: () => false,
+  getFaultClass: () => 'cold-joint',
+  getSolver: () => 'fast',
+  getCamera: () => new Camera(),
+  getSideBodyEl: () => mockEl,
+  esc: (s) => s,
+  toast: () => {},
+  pushUndo: () => {},
+  recompute: () => {},
+  renderUI: () => {},
+  openPartsBin: () => {},
+  environment: () => ({ partTemp: () => 88.4, flexAt: () => 0 }),
+  setSelectedCompId: (id) => { selectedCompId = id; },
+  setSelectedNet: () => {},
+  setCompSearch: () => {},
+  setFaultClass: () => {},
+  probeNetWithDmm: () => {},
+});
+hotInspect.render();
+assert(mockEl.innerHTML.includes('88.4 °C'), 'InspectPanel displays live component temperature even when unpowered');
+assert(mockEl.innerHTML.includes('data-inspect-net='), 'InspectPanel renders clickable pad-to-net pinout rows');
+selectedCompId = null;
+
+// Selected net renders Golden Board Reference card and 1-click DMM probe button
+const espConn = buildConnectivity(board);
+const gndOrRail = espConn.netNames.findIndex((n) => /3V3|5V|VCC/i.test(n));
+if (gndOrRail >= 0) {
+  const netInspect = new InspectPanelController({
+    getBoard: () => board,
+    getConn: () => espConn,
+    getSim: () => null,
+    isPowerOn: () => false,
+    getSelectedCompId: () => null,
+    getSelectedNet: () => gndOrRail,
+    getCompSearch: () => '',
+    isAuthorMode: () => false,
+    getFaultClass: () => 'cold-joint',
+    getSolver: () => 'fast',
+    getCamera: () => new Camera(),
+    getSideBodyEl: () => mockEl,
+    esc: (s) => s,
+    toast: () => {},
+    pushUndo: () => {},
+    recompute: () => {},
+    renderUI: () => {},
+    openPartsBin: () => {},
+    environment: () => ({ partTemp: () => undefined, flexAt: () => 0 }),
+    setSelectedCompId: () => {},
+    setCompSearch: () => {},
+    setFaultClass: () => {},
+    probeNetWithDmm: () => {},
+  });
+  netInspect.render();
+  assert(mockEl.innerHTML.includes('act-probe-gnd'), 'InspectPanel renders Golden Reference 1-click DMM probe action for power net');
+}
+
 const testComp = board.components[0];
 const faultHtml = inspectPanel.faultCardHtml(testComp);
 assert(faultHtml.includes('Fault injection'), 'Fault card HTML should contain fault injection header');
