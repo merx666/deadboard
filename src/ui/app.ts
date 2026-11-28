@@ -22,7 +22,7 @@ import { measureDiode, measureOhms, type Sim } from '../sim';
 import { measureDiodeSpice, measureOhmsSpice } from '../spice/adapter';
 import { boardToCircuit } from '../spice/board';
 import { AMMETER_SHUNT, contactResistance, displayAmps, displayVolts, GENERIC_DMM, measureCapDmm, measureDiodeDmm, measureOhmsDmm, placementRng, type Reading } from '../spice/dmm';
-import { findGroundNet, getGoldenBoardData } from '../spice/reference';
+import { findGroundNet, getGoldenNetReference } from '../spice/reference';
 import { writeSpice } from '../spice/netlist';
 import { discoverPowerTree, type PowerTree, railVoltage } from '../spice/powertree';
 import type { PowerStateName } from '../spice/sequencer';
@@ -2965,8 +2965,7 @@ export class PcbApp {
     if (gndNet >= 0 && this.probeBlack?.net === gndNet && this.probeRed && this.probeRed.net >= 0 && this.probeRed.net !== gndNet) {
       const redNetName = this.conn.netNames[this.probeRed.net];
       if (redNetName) {
-        const { refs } = getGoldenBoardData(this.board);
-        const ref = refs.get(redNetName);
+        const ref = getGoldenNetReference(this.board, redNetName);
         if (ref) {
           const refLbl = getLang() === 'pl' ? 'Wzorzec' : 'Ref';
           if (this.dmmMode === 'DIODE') {

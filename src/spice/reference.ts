@@ -75,45 +75,72 @@ export function createGoldenBoardClone(board: Board): Board {
   return clone;
 }
 
-const goldenCache = new WeakMap<Board, { cleanBoard: Board; cleanConn: Conn; refs: Map<string, NetReferenceReading> }>();
+interface GoldenCacheEntry {
+  cleanBoard: Board;
+  cleanConn: Conn;
+  cleanGnd: number;
+  refs: Map<string, NetReferenceReading>;
+  allPopulated: boolean;
+}
 
-/** Retrieves or computes golden reference values for a given board. */
+const goldenCache = new WeakMap<Board, GoldenCacheEntry>();
+const liveCache = new WeakMap<Conn, Map<string, { diodeForward: Reading; diodeReverse: Reading; resistanceToGnd: Reading }>>();
+
+function computeNetRef(
+  cleanBoard: Board,
+  cleanConn: Conn,
+  cleanGnd: number,
+  cleanNetIdx: number,
+  name: string,
+): NetReferenceReading {
+  return {
+    netName: name,
+    diodeForward: measureDiodeDmm(cleanBoard, cleanConn, cleanNetIdx, cleanGnd, { seed: `gold-dfwd-${name}` }),
+    diodeReverse: measureDiodeDmm(cleanBoard, cleanConn, cleanGnd, cleanNetIdx, { seed: `gold-drev-${name}` }),
+    resistanceToGnd: measureOhmsDmm(cleanBoard, cleanConn, cleanNetIdx, cleanGnd, { seed: `gold-r-${name}` }),
+  };
+}
+
+function getGoldenBoardContext(board: Board): GoldenCacheEntry {
+  let cached = goldenCache.get(board);
+  if (!cached) {
+    const cleanBoard = createGoldenBoardClone(board);
+    const cleanConn = buildConnectivity(cleanBoard);
+    const cleanGnd = findGroundNet(cleanBoard, cleanConn);
+    cached = { cleanBoard, cleanConn, cleanGnd, refs: new Map(), allPopulated: false };
+    goldenCache.set(board, cached);
+  }
+  return cached;
+}
+
+/** Lazily computes and caches golden reference readings for a single named net (avoids whole-board solves). */
+export function getGoldenNetReference(board: Board, netName: string): NetReferenceReading | undefined {
+  const ctx = getGoldenBoardContext(board);
+  let ref = ctx.refs.get(netName);
+  if (ref || ctx.cleanGnd < 0 || /(GND|GROUND|0V)/i.test(netName)) return ref;
+  const cleanNetIdx = ctx.cleanConn.netNames.indexOf(netName);
+  if (cleanNetIdx < 0 || cleanNetIdx === ctx.cleanGnd) return undefined;
+  ref = computeNetRef(ctx.cleanBoard, ctx.cleanConn, ctx.cleanGnd, cleanNetIdx, netName);
+  ctx.refs.set(netName, ref);
+  return ref;
+}
+
+/** Retrieves or computes golden reference values for all nets on a board (cached per board). */
 export function getGoldenBoardData(board: Board): {
   cleanBoard: Board;
   cleanConn: Conn;
   refs: Map<string, NetReferenceReading>;
 } {
-  let cached = goldenCache.get(board);
-  if (cached) return cached;
-
-  const cleanBoard = createGoldenBoardClone(board);
-  const cleanConn = buildConnectivity(cleanBoard);
-  const refs = new Map<string, NetReferenceReading>();
-
-  const gndNet = findGroundNet(cleanBoard, cleanConn);
-  if (gndNet >= 0) {
-    for (let i = 0; i < cleanConn.netNames.length; i++) {
-      const name = cleanConn.netNames[i];
-      if (i === gndNet || /(GND|GROUND|0V)/i.test(name)) continue;
-      // Diode Reverse: Red on GND, Black on Net
-      const dRev = measureDiodeDmm(cleanBoard, cleanConn, gndNet, i, { seed: `gold-drev-${name}` });
-      // Diode Forward: Red on Net, Black on GND
-      const dFwd = measureDiodeDmm(cleanBoard, cleanConn, i, gndNet, { seed: `gold-dfwd-${name}` });
-      // Resistance to GND
-      const rGnd = measureOhmsDmm(cleanBoard, cleanConn, i, gndNet, { seed: `gold-r-${name}` });
-
-      refs.set(name, {
-        netName: name,
-        diodeForward: dFwd,
-        diodeReverse: dRev,
-        resistanceToGnd: rGnd,
-      });
+  const ctx = getGoldenBoardContext(board);
+  if (!ctx.allPopulated && ctx.cleanGnd >= 0) {
+    for (let i = 0; i < ctx.cleanConn.netNames.length; i++) {
+      const name = ctx.cleanConn.netNames[i];
+      if (i === ctx.cleanGnd || /(GND|GROUND|0V)/i.test(name) || ctx.refs.has(name)) continue;
+      ctx.refs.set(name, computeNetRef(ctx.cleanBoard, ctx.cleanConn, ctx.cleanGnd, i, name));
     }
+    ctx.allPopulated = true;
   }
-
-  cached = { cleanBoard, cleanConn, refs };
-  goldenCache.set(board, cached);
-  return cached;
+  return { cleanBoard: ctx.cleanBoard, cleanConn: ctx.cleanConn, refs: ctx.refs };
 }
 
 /** Compares the live measurements of a given net to the golden reference board.
@@ -128,8 +155,7 @@ export function compareNetToGolden(
   const gndNet = findGroundNet(board, conn);
   if (gndNet < 0) return null;
 
-  const { cleanBoard, cleanConn, refs } = getGoldenBoardData(board);
-  const cleanGnd = findGroundNet(cleanBoard, cleanConn);
+  const { cleanConn } = getGoldenBoardContext(board);
 
   let netName: string;
   let liveNetIndex: number;
@@ -195,36 +221,36 @@ export function compareNetToGolden(
     };
   }
 
-  // Retrieve golden reference values
-  let ref = refs.get(netName);
-  if (!ref && cleanGnd >= 0) {
-    const cleanNetIdx = cleanConn.netNames.indexOf(netName);
-    if (cleanNetIdx >= 0) {
-      ref = {
-        netName,
-        diodeForward: measureDiodeDmm(cleanBoard, cleanConn, cleanNetIdx, cleanGnd),
-        diodeReverse: measureDiodeDmm(cleanBoard, cleanConn, cleanGnd, cleanNetIdx),
-        resistanceToGnd: measureOhmsDmm(cleanBoard, cleanConn, cleanNetIdx, cleanGnd),
-      };
-      refs.set(netName, ref);
-    }
-  }
-
+  // Retrieve golden reference values on demand for just this net
+  const ref = getGoldenNetReference(board, netName);
   if (!ref) return null;
 
   // Check if liveNetIndex is merged into ground on the live board (dead short to ground!)
   const isMergedWithGnd = liveNetIndex === gndNet;
 
-  // Measure live values on the current board
-  const liveDRev = isMergedWithGnd
-    ? { text: '0.000 V', value: 0, beep: true }
-    : measureDiodeDmm(board, conn, gndNet, liveNetIndex, { seed: `live-drev-${netName}` });
-  const liveDFwd = isMergedWithGnd
-    ? { text: '0.000 V', value: 0, beep: true }
-    : measureDiodeDmm(board, conn, liveNetIndex, gndNet, { seed: `live-dfwd-${netName}` });
-  const liveRGnd = isMergedWithGnd
-    ? { text: '0.2 Ω', value: 0.2, beep: true }
-    : measureOhmsDmm(board, conn, liveNetIndex, gndNet, { seed: `live-r-${netName}` });
+  // Measure live values on the current board (memoised per connectivity snapshot)
+  let liveByNet = liveCache.get(conn);
+  if (!liveByNet) {
+    liveByNet = new Map();
+    liveCache.set(conn, liveByNet);
+  }
+  const cacheKey = `${liveNetIndex}|${netName}`;
+  let liveMeas = liveByNet.get(cacheKey);
+  if (!liveMeas) {
+    liveMeas = {
+      diodeReverse: isMergedWithGnd
+        ? { text: '0.000 V', value: 0, beep: true }
+        : measureDiodeDmm(board, conn, gndNet, liveNetIndex, { seed: `live-drev-${netName}` }),
+      diodeForward: isMergedWithGnd
+        ? { text: '0.000 V', value: 0, beep: true }
+        : measureDiodeDmm(board, conn, liveNetIndex, gndNet, { seed: `live-dfwd-${netName}` }),
+      resistanceToGnd: isMergedWithGnd
+        ? { text: '0.2 Ω', value: 0.2, beep: true }
+        : measureOhmsDmm(board, conn, liveNetIndex, gndNet, { seed: `live-r-${netName}` }),
+    };
+    liveByNet.set(cacheKey, liveMeas);
+  }
+  const { diodeReverse: liveDRev, diodeForward: liveDFwd, resistanceToGnd: liveRGnd } = liveMeas;
 
   // Evaluate health
   let status: NetHealthStatus = 'match';

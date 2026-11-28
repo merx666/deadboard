@@ -5,6 +5,7 @@ import {
   findGroundNet,
   createGoldenBoardClone,
   getGoldenBoardData,
+  getGoldenNetReference,
   compareNetToGolden,
 } from '../src/spice/reference';
 
@@ -123,5 +124,17 @@ describe('Golden Board Reference & Diagnostic Comparison Engine', async () => {
     assertEq(cleanPart.state.residue, undefined, 'Golden clone clears liquid residue');
     assertEq(cleanPart.state.leak, undefined, 'Golden clone clears leak');
     assertEq(cleanPart.state.drift, undefined, 'Golden clone clears drift');
+  });
+
+  it('computes single-net golden references lazily before full-board sweep', () => {
+    const freshBoard = structuredClone(esp32Sc.board);
+    const single = getGoldenNetReference(freshBoard, '3V3_SYS');
+    assert(single !== undefined, 'Single-net lookup returns 3V3_SYS reference');
+    assertEq(single.netName, '3V3_SYS');
+    assert(single.resistanceToGnd.text !== 'OL');
+
+    const full = getGoldenBoardData(freshBoard);
+    assert(full.refs.size > 1, 'Full data populates remaining board nets on demand');
+    assertEq(full.refs.get('3V3_SYS')?.resistanceToGnd.text, single.resistanceToGnd.text);
   });
 });
