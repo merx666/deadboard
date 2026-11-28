@@ -221,7 +221,7 @@ export function calculateAirwires(board: Board): Airwire[] {
 
       let net = p.net;
       if (!net) {
-        if (c.pins?.['-'] === p.name || c.pins?.['K'] === p.name || (c === pwr && p.name === '2')) {
+        if (c.pins?.['-'] === p.name || c.pins?.K === p.name || (c === pwr && p.name === '2')) {
           net = 'GND';
         } else if (c.pins?.['+'] === p.name || (c === pwr && p.name === '1')) {
           net = 'VCC';
@@ -436,7 +436,7 @@ export function checkDrc(board: Board): DrcResult {
     const hasGroundPin = comps.some(
       (c) =>
         c.pins?.['-'] !== undefined ||
-        c.pins?.['K'] !== undefined ||
+        c.pins?.K !== undefined ||
         Object.keys(c.pins || {}).some((k) => k.toUpperCase().includes('GND'))
     );
 
@@ -991,7 +991,7 @@ function routeCustomBoardTraces(b: Builder, comps: Component[]) {
     }
 
     for (const c of otherComps) {
-      const gndPadName = c.pins['-'] || c.pins['K'] || (c.pads.some((p) => p.name === '2') ? '2' : undefined);
+      const gndPadName = c.pins['-'] || c.pins.K || (c.pads.some((p) => p.name === '2') ? '2' : undefined);
       if (gndPadName) {
         const pt = safePadPos(c, gndPadName);
         if (pt) gndPoints.push(pt);
@@ -2191,7 +2191,7 @@ export class BoardCreatorModal {
             const isCol = this.collidingCompIds.has(c.id);
             hoverInfo.textContent = `${c.ref} (${c.name}): [${c.x}, ${c.y}] mm${isCol ? ' ⚠️' : ''}`;
           }
-        } else if (hoverInfo && hoverInfo.textContent) {
+        } else if (hoverInfo?.textContent) {
           hoverInfo.textContent = '';
         }
         return;

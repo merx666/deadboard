@@ -42,7 +42,7 @@ function find(p: Int32Array, i: number): number {
 }
 function union(p: Int32Array, a: number, b: number) {
   a = find(p, a); b = find(p, b);
-  if (a !== b) p[a < b ? b : a] = a < b ? a : b;
+  if (a !== b) p[Math.max(a, b)] = Math.min(a, b);
 }
 
 function zoneTouches(z: CuItem, o: CuItem): boolean {
@@ -108,7 +108,7 @@ export function buildConnectivity(board: Board): Conn {
   }
   const area = (bb[2] - bb[0]) * (bb[3] - bb[1]);
   const grid = new Grid(bb, Math.max(1.5, Math.sqrt(area / Math.max(1, n)) * 1.5), n);
-  items.forEach((it, i) => grid.insert(i, it.shape.bb));
+  for (let i = 0; i < items.length; i++) grid.insert(i, items[i].shape.bb);
 
   const parent = new Int32Array(n);
   for (let i = 0; i < n; i++) parent[i] = i;

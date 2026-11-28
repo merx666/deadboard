@@ -188,7 +188,7 @@ export class Engine {
           if (!sub) throw new SpiceError(`${name}: unknown subcircuit "${e.subckt}"`);
           if (sub.ports.length !== e.n.length) throw new SpiceError(`${name}: ${e.subckt} expects ${sub.ports.length} nodes, got ${e.n.length}`);
           const pm = new Map<string, string>();
-          sub.ports.forEach((p, i) => pm.set(p.toLowerCase(), mapNode(e.n[i])));
+          sub.ports.forEach((p, i) => { pm.set(p.toLowerCase(), mapNode(e.n[i])); });
           const local = new Map<string, Model>();
           for (const m of sub.models) local.set(m.name.toLowerCase(), m);
           this.elaborate(sub.elements, name, pm, [...scopes, local], subckts, depth + 1);

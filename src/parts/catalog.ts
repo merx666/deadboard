@@ -1141,7 +1141,7 @@ function matchToken(idx: PartIndex, rawToken: string): boolean {
     if (!matchesStem) continue;
 
     // Check if the component matches this synonym group
-    if (group.categories && group.categories.includes(p.category)) {
+    if (group.categories?.includes(p.category)) {
       return true;
     }
     if (group.valKinds && p.valKind && group.valKinds.includes(p.valKind)) {
@@ -1296,7 +1296,7 @@ function escapeBomCsv(val: string | number | undefined | null): string {
  * package, and manufacturer part number for SMT assembly.
  */
 export function generateBomItems(board: Board): BomItem[] {
-  if (!board || !board.components || board.components.length === 0) {
+  if (!board?.components?.length) {
     return [];
   }
 
@@ -1311,8 +1311,9 @@ export function generateBomItems(board: Board): BomItem[] {
 
   for (const c of board.components) {
     let part: ComponentPart | undefined;
+    const partId = (c as typeof c & { partId?: string }).partId;
     if (c.id) part = findPartById(c.id);
-    if (!part && (c as any).partId) part = findPartById((c as any).partId);
+    if (!part && partId) part = findPartById(partId);
     if (!part && c.label) part = findPartById(c.label) ?? searchSupplierParts(c.label)[0];
     if (!part && c.ref) part = findPartById(c.ref);
 

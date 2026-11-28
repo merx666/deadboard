@@ -88,8 +88,8 @@ export function getComponentHudInfo(comp: Component): ComponentHudInfo {
   }
 
   let supplierPartId = '—';
-  let mpn: string | undefined = undefined;
-  let manufacturer: string | undefined = undefined;
+  let mpn: string | undefined;
+  let manufacturer: string | undefined;
   if (part) {
     supplierPartId = part.lcsc ? `LCSC ${part.lcsc}` : (part.pcbwayPart || part.mpn);
     mpn = part.mpn;

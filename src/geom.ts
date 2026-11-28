@@ -33,7 +33,7 @@ export function segParam(p: V2, a: V2, b: V2): number {
   const l2 = dx * dx + dy * dy;
   if (l2 <= 0) return 0;
   const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2;
-  return t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.max(0, Math.min(1, t));
 }
 
 export function pointSegDist(p: V2, a: V2, b: V2): number {
@@ -138,7 +138,12 @@ export class Grid {
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
         const k = j * this.nx + i;
-        (this.cells[k] ??= []).push(id);
+        let bucket = this.cells[k];
+        if (!bucket) {
+          bucket = [];
+          this.cells[k] = bucket;
+        }
+        bucket.push(id);
       }
   }
 

@@ -61,7 +61,7 @@ export function signalOn(netName: string, v: number, tree: PowerTree | null, vol
       return { kind: 'switch', dc: high * duty, pp: high, freq: FSW, duty, note: `${conv.ref} switch node: ${conv.kind} running, duty ${(duty * 100).toFixed(0)} % — waveform synthesized (fsw ${FSW / 1e3} kHz typical, estimate)` };
     }
     const reg = tree.sources.find((s) => s.output === netName && (s.kind === 'buck' || s.kind === 'boost'));
-    if (reg && reg.vTarget && v > 0.8 * reg.vTarget) {
+    if (reg?.vTarget && v > 0.8 * reg.vTarget) {
       return { kind: 'switch', dc: v, pp: Math.max(0.002, v * RIPPLE_FRACTION), freq: FSW, duty: 0.5, note: `${netName}: ${reg.kind} output, ripple synthesized (${(RIPPLE_FRACTION * 100).toFixed(1)} % p-p at ${FSW / 1e3} kHz, estimate)` };
     }
   }

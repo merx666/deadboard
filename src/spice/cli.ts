@@ -263,7 +263,10 @@ async function main() {
       out(`\n.dc ${r.src} (${ms} ms)`);
       const cols = printList ?? [...(r.points[0]?.nodes.keys() ?? [])].slice(0, 8);
       out(['  ' + r.src, ...cols].join('\t'));
-      r.points.forEach((p, i) => out(['  ' + r.values[i].toPrecision(4), ...cols.map((c) => (engine.voltage(p.x, c) ?? NaN).toPrecision(5))].join('\t')));
+      for (let i = 0; i < r.points.length; i++) {
+        const p = r.points[i];
+        out(['  ' + r.values[i].toPrecision(4), ...cols.map((c) => (engine.voltage(p.x, c) ?? NaN).toPrecision(5))].join('\t'));
+      }
     } else {
       const r = res.result;
       out(`\n.tran: ${r.converged ? 'ok' : 'FAILED: ' + r.message}, ${r.steps} steps, ${r.rejected} rejected (${ms} ms)`);

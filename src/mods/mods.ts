@@ -226,7 +226,10 @@ export async function loadMod(src: ModSource, takenIds: (id: string) => boolean 
     let cached = first;
     boards.push({
       mod: manifest, spec, stub,
-      load: async () => cached ?? (cached = await build()),
+      load: async () => {
+        if (!cached) cached = await build();
+        return cached;
+      },
       ...(spec.schematic && {
         schematic: { path: spec.schematic, mime: SCHEMATIC_TYPES[spec.schematic.split('.').pop()!.toLowerCase()], read: () => src.read(spec.schematic!) },
       }),

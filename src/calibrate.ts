@@ -53,7 +53,10 @@ export function compareMeasurements(board: Board, conn: Conn, rows: Measurement[
   const sims = new Map<PowerStateName, ReturnType<typeof simulateSpice>>();
   const solve = (st: PowerStateName) => {
     let s = sims.get(st);
-    if (!s) sims.set(st, (s = simulateSpice(board, conn, { powerTree: true, powerState: st, loadScale: opt.loadScale })));
+    if (!s) {
+      s = simulateSpice(board, conn, { powerTree: true, powerState: st, loadScale: opt.loadScale });
+      sims.set(st, s);
+    }
     return s;
   };
   const supplyAmps = (st: PowerStateName) => {

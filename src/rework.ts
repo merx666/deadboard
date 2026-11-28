@@ -58,7 +58,10 @@ export class ReworkMonitor {
 
   private part(c: Component): PartState {
     let s = this.parts.get(c.id);
-    if (!s) this.parts.set(c.id, (s = { seen: this.thermal.time, overheat: 0, rate: 0, lastT: this.thermal.partTemp(c.id) ?? 25, base: this.thermal.partTemp(c.id) ?? 25, flux: 0, cracked: false, displaced: false, molten: false }));
+    if (!s) {
+      s = { seen: this.thermal.time, overheat: 0, rate: 0, lastT: this.thermal.partTemp(c.id) ?? 25, base: this.thermal.partTemp(c.id) ?? 25, flux: 0, cracked: false, displaced: false, molten: false };
+      this.parts.set(c.id, s);
+    }
     return s;
   }
 
@@ -93,7 +96,10 @@ export class ReworkMonitor {
       c.pads.forEach((p, pi) => {
         const key = `${c.id}#${pi}`;
         let js = this.joints.get(key);
-        if (!js) this.joints.set(key, (js = { above: 0, melted: false, hot: 0 }));
+        if (!js) {
+          js = { above: 0, melted: false, hot: 0 };
+          this.joints.set(key, js);
+        }
         const tj = this.thermal.jointTemp(c, pi);
         if (tj >= L.alloy.liquidus) {
           js.above += dt;

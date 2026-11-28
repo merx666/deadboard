@@ -124,7 +124,9 @@ export function mountFeedbackForm(host: HTMLElement, context: () => FeedbackCont
   const details = () => (include.checked ? diagnostics(context()) : '');
   const updateGh = () => { for (const a of ghLinks) a.href = githubIssueUrl(draft.kind, msg.value, details()); };
   const refresh = () => {
-    host.querySelectorAll<HTMLButtonElement>('.fb-kind button').forEach((b) => b.classList.toggle('on', b.dataset.kind === draft.kind));
+    for (const b of host.querySelectorAll<HTMLButtonElement>('.fb-kind button')) {
+      b.classList.toggle('on', b.dataset.kind === draft.kind);
+    }
     $('.fb-msg-label')!.textContent = draft.kind === 'bug' ? 'What went wrong? What did you do just before?' : 'What would make DEADBOARD better?';
     msg.placeholder = draft.kind === 'bug'
       ? 'e.g. On Bridge Troll, flipped to the bottom in 3D: the solder blob between D2\'s legs is not visible.'
@@ -132,7 +134,9 @@ export function mountFeedbackForm(host: HTMLElement, context: () => FeedbackCont
     $('#fb-diag')!.innerHTML = escHtml(details() || '(nothing: technical details are switched off)');
     updateGh();
   };
-  host.querySelectorAll<HTMLButtonElement>('.fb-kind button').forEach((b) => b.addEventListener('click', () => { draft.kind = b.dataset.kind as FeedbackKind; refresh(); }));
+  for (const b of host.querySelectorAll<HTMLButtonElement>('.fb-kind button')) {
+    b.addEventListener('click', () => { draft.kind = b.dataset.kind as FeedbackKind; refresh(); });
+  }
   msg.addEventListener('input', () => { draft.message = msg.value; updateGh(); });
   contact?.addEventListener('input', () => { draft.contact = contact.value; });
   include.addEventListener('change', () => { draft.include = include.checked; refresh(); });

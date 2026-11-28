@@ -19,7 +19,7 @@ function compBodyHit(c: Component, pt: V2): boolean {
     return Math.abs(dx) <= hw && Math.abs(dy) <= hh;
   }
   const offMag = c.body.off ? Math.abs(c.body.off[0]) + Math.abs(c.body.off[1]) : 0;
-  const bound = (c.body.w > c.body.h ? c.body.w : c.body.h) * 0.72 + offMag + 1.5;
+  const bound = Math.max(c.body.w, c.body.h) * 0.72 + offMag + 1.5;
   if (Math.abs(dx) > bound || Math.abs(dy) > bound) return false;
   const a = (-c.rot * Math.PI) / 180;
   const ca = Math.cos(a), sa = Math.sin(a);
@@ -64,7 +64,7 @@ export function pickAt(board: Board, pt: V2, side: Side, xray = false): PickHit 
   for (const comp of board.components) {
     const padMargin = (comp.body.shape === 'box' || comp.body.shape === 'chip') ? 1.4 : 3.2;
     const offMag = comp.body.off ? Math.abs(comp.body.off[0]) + Math.abs(comp.body.off[1]) : 0;
-    const bound = (comp.body.w > comp.body.h ? comp.body.w : comp.body.h) * (comp.rot === 0 ? 0.52 : 0.72) + offMag + padMargin;
+    const bound = Math.max(comp.body.w, comp.body.h) * (comp.rot === 0 ? 0.52 : 0.72) + offMag + padMargin;
     if (Math.abs(pt[0] - comp.at[0]) > bound || Math.abs(pt[1] - comp.at[1]) > bound) continue;
     for (let pi = 0; pi < comp.pads.length; pi++) {
       const p = comp.pads[pi];
@@ -87,7 +87,7 @@ export function pickAt(board: Board, pt: V2, side: Side, xray = false): PickHit 
   let bestVia: { via: Via; d: number } | null = null;
   for (const via of board.vias) {
     if (via.side && !(sideMask(via.side) & mask)) continue;
-    const r = via.d * 0.5 + 0.6 > 1.1 ? via.d * 0.5 + 0.6 : 1.1;
+    const r = Math.max(via.d * 0.5 + 0.6, 1.1);
     if (Math.abs(pt[0] - via.at[0]) > r || Math.abs(pt[1] - via.at[1]) > r) continue;
     const d = dist(pt, via.at);
     if (d <= r && (!bestVia || d < bestVia.d)) bestVia = { via, d };
@@ -108,11 +108,11 @@ export function pickAt(board: Board, pt: V2, side: Side, xray = false): PickHit 
   for (const trace of board.traces) {
     if (!(sideMask(trace.layer) & mask)) continue;
     const margin = trace.w * 0.5 + 0.85;
-    const minX = trace.a[0] < trace.b[0] ? trace.a[0] : trace.b[0];
-    const maxX = trace.a[0] > trace.b[0] ? trace.a[0] : trace.b[0];
+    const minX = Math.min(trace.a[0], trace.b[0]);
+    const maxX = Math.max(trace.a[0], trace.b[0]);
     if (pt[0] < minX - margin || pt[0] > maxX + margin) continue;
-    const minY = trace.a[1] < trace.b[1] ? trace.a[1] : trace.b[1];
-    const maxY = trace.a[1] > trace.b[1] ? trace.a[1] : trace.b[1];
+    const minY = Math.min(trace.a[1], trace.b[1]);
+    const maxY = Math.max(trace.a[1], trace.b[1]);
     if (pt[1] < minY - margin || pt[1] > maxY + margin) continue;
     const d = pointSegDist(pt, trace.a, trace.b) - trace.w / 2;
     if (d <= 0.8 && (!bestTrace || d < bestTrace.d)) bestTrace = { trace, d };

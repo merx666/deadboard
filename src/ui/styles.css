@@ -1182,7 +1182,6 @@ body.is-mobile {
 .layout.mobile.panel-collapsed {
   --m-top: calc(48px + env(safe-area-inset-top));
   --m-dock: calc(62px + env(safe-area-inset-bottom));
-  height: 100%;
   height: 100dvh;
   grid-template-rows: var(--m-top) minmax(0, 1fr) var(--m-dock);
   grid-template-columns: minmax(0, 1fr);
@@ -1363,7 +1362,6 @@ body.is-mobile {
   left: 0;
   right: 0;
   bottom: var(--m-dock);
-  height: 58%;
   height: 58dvh;
   z-index: 26;
   border-left: none;

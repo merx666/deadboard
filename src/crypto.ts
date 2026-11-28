@@ -35,7 +35,10 @@ export function topology(board: Board, conn: Conn, id: string): string {
   const put = (net: number, label: string) => {
     if (net < 0) return;
     let g = groups.get(net);
-    if (!g) groups.set(net, (g = []));
+    if (!g) {
+      g = [];
+      groups.set(net, g);
+    }
     g.push(label);
   };
   for (const c of board.components) {

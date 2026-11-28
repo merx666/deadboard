@@ -229,7 +229,10 @@ export function parseBrd(data: Uint8Array | string, filename = 'board.brd', quir
       if (pos[1] > pyMax) pyMax = pos[1];
       if (rp.net) {
         let list = netPins.get(rp.net);
-        if (!list) netPins.set(rp.net, (list = []));
+        if (!list) {
+          list = [];
+          netPins.set(rp.net, list);
+        }
         list.push({ pos, side });
       }
     }

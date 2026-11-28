@@ -117,10 +117,10 @@ export function simulateSpice(board: Board, conn: Conn, opt: SpiceSimOpts = {}):
     for (const s of tree.sources) {
       if (s.kind !== 'pass-through') continue;
       const c = board.components.find((x) => x.ref === s.ref);
-      if (!c || c.kind !== 'resistor' || !c.valueGuessed || c.value <= 0.1) continue;
+      if (c?.kind !== 'resistor' || !c.valueGuessed || c.value <= 0.1) continue;
       const dev = [...nl.parts.values()].find((p) => p.comp === c)?.device;
       const el = dev ? ckt.elements.find((e) => e.name === dev && e.kind === 'R') : undefined;
-      if (el && el.kind === 'R') { el.value = 0.01; el.note = `${c.ref}: value unknown; assumed ~0 Ω (power link ${s.input} → ${s.output})`; }
+      if (el?.kind === 'R') { el.value = 0.01; el.note = `${c.ref}: value unknown; assumed ~0 Ω (power link ${s.input} → ${s.output})`; }
     }
     if (opt.powerState && on) {
       enablesForState(tree, 'S0SW').forEach((d, i) => {

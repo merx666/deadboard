@@ -98,7 +98,6 @@ export class MultimeterTool implements WorkbenchTool {
         return this.max;
       case 'AVG':
         return this.avg;
-      case 'LIVE':
       default:
         return liveVal;
     }

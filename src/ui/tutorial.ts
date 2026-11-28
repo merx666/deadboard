@@ -418,7 +418,7 @@ export const TUTORIALS_BY_SCENARIO: Record<string, TutorialStep[]> = {
 };
 
 export function isTutorialScenario(scenarioId: string): boolean {
-  return Object.prototype.hasOwnProperty.call(TUTORIALS_BY_SCENARIO, scenarioId);
+  return Object.hasOwn(TUTORIALS_BY_SCENARIO, scenarioId);
 }
 
 export function getTutorialSteps(scenarioId: string, lang = getLang()): TutorialStep[] | null {

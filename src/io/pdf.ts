@@ -225,8 +225,7 @@ export class PdfDocument {
     const b = this.bytes;
     const re = /(\d+)\s+(\d+)\s+obj\b/g;
     const text = latin1(b, 0, b.length);
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(text))) {
+    for (let m = re.exec(text); m; m = re.exec(text)) {
       const num = parseInt(m[1], 10);
       const lx = new Lexer(b, m.index + m[0].length);
       const v = lx.value();

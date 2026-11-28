@@ -57,7 +57,7 @@ export function schematicToLibrary(sch: Schematic, comps: Component[], product: 
 
   for (const c of comps) {
     const p: SchematicPart | undefined = sch.parts.get(c.ref);
-    if (!p || !p.pages.length) { report.push({ ref: c.ref, source: 'unresolved', detail: 'refdes not found in schematic' }); continue; }
+    if (!p?.pages.length) { report.push({ ref: c.ref, source: 'unresolved', detail: 'refdes not found in schematic' }); continue; }
     const src = `sheet ${p.pages.join(',')}`;
     if (p.partNumber) partNumbers[c.ref] = p.partNumber;
     if (p.tolerance || p.power || p.voltage || p.dielectric || p.pkg || p.irated || p.esr || p.dcr) {
