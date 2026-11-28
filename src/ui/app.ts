@@ -707,26 +707,33 @@ export class PcbApp {
 
   /** Mobile "More" sheet: view, display and bench controls that live in the desktop top bar. */
   private mobileMoreHtml(): string {
+    const isPl = getLang() === 'pl';
     const row = (id: string, ico: string, label: string) => `<button class="m-row" data-proxy="${id}">${icon(ico, 16)}<span>${label}</span></button>`;
     return `
       <div class="m-more-bg" id="m-more" hidden>
-        <div class="m-more" role="dialog" aria-label="View, bench and settings">
-          <div class="m-more-head"><span>View &amp; bench</span><button class="btn ghost icon" id="m-more-close" title="Close">${icon('x', 16)}</button></div>
+        <div class="m-more" role="dialog" aria-label="${isPl ? 'Widok, stanowisko i ustawienia' : 'View, bench and settings'}">
+          <div class="m-more-head"><span>${isPl ? 'Widok i stanowisko' : 'View &amp; bench'}</span><button class="btn ghost icon" id="m-more-close" title="${isPl ? 'Zamknij' : 'Close'}">${icon('x', 16)}</button></div>
           <div class="m-more-body">
-            <div class="m-sec"><div class="m-sec-t">View</div><div class="m-ctl" id="m-slot-view"></div><div class="m-ctl" id="m-slot-side"></div>
+            <div class="m-sec"><div class="m-sec-t">${isPl ? 'Widok' : 'View'}</div><div class="m-ctl" id="m-slot-view"></div><div class="m-ctl" id="m-slot-side"></div>
               <button class="m-row" data-proxy="#btn-invert-orbit">${icon('rotate', 16)}<span id="m-invert-lbl"></span></button></div>
-            <div class="m-sec"><div class="m-sec-t">Display</div><div class="m-ctl" id="m-slot-viz"></div></div>
-            <div class="m-sec"><div class="m-sec-t">Bench</div><div class="m-bench" id="m-slot-bench"></div></div>
-            <div class="m-sec"><div class="m-sec-t">Board</div>
-              ${row('#btn-tutorial', 'book', 'Tutorial')}
-              ${row('#btn-reset', 'reset', 'Reset board')}
-              ${row('#btn-new-board', 'plus', 'New blank board')}
-              ${row('#btn-import', 'upload', 'Import a board or mod')}
+            <div class="m-sec"><div class="m-sec-t">${isPl ? 'Tryb obrazu' : 'Display'}</div><div class="m-ctl" id="m-slot-viz"></div></div>
+            <div class="m-sec"><div class="m-sec-t">${isPl ? 'Stanowisko' : 'Bench'}</div><div class="m-bench" id="m-slot-bench"></div></div>
+            <div class="m-sec"><div class="m-sec-t">${isPl ? 'Płytka i zlecenia' : 'Board &amp; Workshop'}</div>
+              ${row('#btn-tickets', 'ticket', isPl ? 'Biuro Zleceń Serwisowych' : 'Service Tickets')}
+              ${row('#btn-creator', 'grid', isPl ? 'Kreator płytek PCB i części' : 'PCB Creator &amp; catalog')}
+              ${row('#btn-order-pcb', 'cart', isPl ? 'Zamów produkcję PCB' : 'Order PCB Prototype')}
+              ${row('#btn-tutorial', 'book', isPl ? 'Samouczek' : 'Tutorial')}
+              ${row('#btn-reset', 'reset', isPl ? 'Resetuj płytkę' : 'Reset board')}
+              ${row('#btn-new-board', 'plus', isPl ? 'Nowa pusta płytka' : 'New blank board')}
+              ${row('#btn-import', 'upload', isPl ? 'Importuj płytkę lub mod' : 'Import a board or mod')}
             </div>
-            <div class="m-sec"><div class="m-sec-t">App</div>
+            <div class="m-sec"><div class="m-sec-t">${isPl ? 'Aplikacja' : 'App'}</div>
               <button class="m-row" data-proxy="#btn-sound"><span id="m-sound-ico"></span><span id="m-sound-lbl"></span></button>
-              ${row('#btn-feedback', 'message', 'Feedback')}
-              ${row('#btn-help', 'help', 'Help')}
+              ${row('#btn-lang', 'swap', isPl ? 'Język: Polski → English' : 'Language: English → Polski')}
+              ${row('#btn-report', 'report', isPl ? 'Protokół naprawy' : 'Engineering report')}
+              ${row('#btn-shortcuts', 'keyboard', isPl ? 'Skróty klawiszowe' : 'Keyboard shortcuts')}
+              ${row('#btn-feedback', 'message', isPl ? 'Uwagi i zgłoszenia' : 'Feedback')}
+              ${row('#btn-help', 'help', isPl ? 'Pomoc' : 'Help')}
             </div>
           </div>
         </div>

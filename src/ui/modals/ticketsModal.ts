@@ -48,7 +48,7 @@ export class TicketsModalController {
     this.ctx.modalRootEl.innerHTML = `
       <div class="modal-backdrop" id="modal-backdrop">
         <div class="modal tickets-modal" ${style} role="dialog" aria-modal="true" aria-labelledby="tickets-title">
-          <div class="modal-header">
+          <div class="modal-head" title="${isPl ? 'Przeciągnij okno' : 'Drag to move window'}">
             <div style="display:flex;align-items:center;gap:10px;">
               <span style="color:var(--accent);display:flex;">${icon('ticket', 22)}</span>
               <div>

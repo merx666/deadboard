@@ -900,6 +900,39 @@ select:focus, input:focus, textarea:focus { border-color: var(--accent); }
 .modal ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; }
 .modal li { color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
 
+.modal.tickets-modal {
+  width: min(820px, 94vw);
+  overflow: hidden;
+}
+
+@media (max-width: 1620px) {
+  .topbar { gap: 6px; padding: 0 6px 0 0; }
+  .topbar-group { gap: 4px; }
+  .topbar-divider { margin: 0 2px; }
+  #btn-creator-open { display: none; }
+  .board-picker-btn { max-width: 210px; }
+}
+@media (max-width: 1460px) {
+  .brand { width: 42px; margin-right: 0; }
+  .brand-name, #btn-creator { display: none; }
+  #btn-verify, #btn-tutorial { width: 28px; padding: 0; }
+  #btn-verify span, #btn-tutorial span { display: none; }
+  .topbar .btn:not(.icon) { padding: 0 8px; gap: 4px; }
+  #viz-select { max-width: 92px; }
+  .board-picker-btn { max-width: 185px; }
+}
+@media (max-width: 1360px) {
+  #btn-creator-main span, #btn-order-pcb span { display: none; }
+  #btn-creator-main, #btn-order-pcb { width: 32px; padding: 0; }
+  .topbar-divider { display: none; }
+  .board-picker-btn { max-width: 190px; }
+}
+@media (max-width: 1120px) {
+  .power .lbl { display: none; }
+  #btn-invert-orbit, #btn-fit { display: none; }
+  .board-picker-btn { max-width: 145px; }
+}
+
 .drop-overlay {
   position: fixed;
   inset: 0;
@@ -1163,6 +1196,14 @@ body.is-mobile {
 .layout.mobile .brand-name,
 .layout.mobile .topbar-divider,
 .layout.mobile .bench-wrap,
+.layout.mobile #btn-creator-main,
+.layout.mobile #btn-creator-open,
+.layout.mobile #btn-order-pcb,
+.layout.mobile #btn-creator,
+.layout.mobile #btn-tickets,
+.layout.mobile #btn-report,
+.layout.mobile #btn-shortcuts,
+.layout.mobile #btn-lang,
 .layout.mobile #btn-new-board,
 .layout.mobile #btn-import,
 .layout.mobile #btn-invert-orbit,
@@ -1173,10 +1214,11 @@ body.is-mobile {
 .layout.mobile #btn-help { display: none; }
 
 /* top bar: logo · board picker · power · run tests · panel · more */
-.layout.mobile .brand { width: 42px; height: 48px; margin-right: 0; border-right: none; }
-.layout.mobile .topbar-group { gap: 4px; }
+.layout.mobile .brand { width: 42px; height: 48px; margin-right: 0; border-right: none; flex-shrink: 0; }
+.layout.mobile .topbar-group { gap: 4px; min-width: 0; }
 .layout.mobile .topbar-group:first-child { flex: 1 1 auto; }
-.layout.mobile .board-picker-btn { flex: 1 1 auto; max-width: none; height: 38px; font-size: 13px; }
+.layout.mobile .topbar-group:last-child { flex-shrink: 0; }
+.layout.mobile .board-picker-btn { flex: 1 1 auto; min-width: 0; max-width: none; height: 38px; font-size: 13px; }
 .layout.mobile .topbar .btn,
 .layout.mobile .power { height: 38px; }
 .layout.mobile .topbar .btn.icon { width: 38px; }
@@ -1368,10 +1410,23 @@ body.is-mobile .modal-head > div { flex-wrap: wrap; }
 body.is-mobile .modal-head h2 { white-space: nowrap; font-size: 16px; }
 /* close button stays top right when the header wraps */
 body.is-mobile .modal-head #modal-close,
+body.is-mobile .modal-head #order-close,
 body.is-mobile .modal-head #partsbin-close,
 body.is-mobile .modal-head #mods-close,
 body.is-mobile .modal-head #help-close,
 body.is-mobile .modal-head #fb-close { position: absolute; top: 8px; right: 10px; width: 40px; height: 40px; }
+body.is-mobile .modal.tickets-modal,
+body.is-mobile .modal.order-modal {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100%;
+  max-height: none !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body.is-mobile .modal.tickets-modal .tickets-list { flex: 1; min-height: 0; max-height: none !important; }
+body.is-mobile .modal.tickets-modal .filter-tabs { flex-shrink: 0; }
 body.is-mobile .modal.board-catalog .cat-body { flex: 1; min-height: 0; }
 body.is-mobile .cat-grid { grid-template-columns: minmax(0, 1fr); }
 body.is-mobile .cat-toolbar .grow { flex-basis: 100%; min-width: 0; }
@@ -1489,9 +1544,18 @@ body.is-mobile .schem-head { cursor: default; }
   }
   .layout.mobile.panel-collapsed .sidepanel { transform: translateX(110%); }
   .m-viewctl { flex-direction: row; }
-  .layout.mobile .hud-top-left { right: auto; width: min(340px, 46%); }
+  .layout.mobile .hud-top-left { right: auto; width: min(300px, 40%); }
   .layout.mobile .tut-card { max-height: calc(100dvh - var(--m-top) - 16px); }
-  .m-hud { left: auto; width: min(320px, 46%); }
+  .m-hud { left: auto; width: min(290px, 42%); }
+}
+@media (orientation: landscape) and (max-height: 460px) {
+  .layout.mobile .tut-head { padding: 4px 6px 4px 10px; }
+  .layout.mobile .tut-body { padding: 6px 10px; gap: 5px; }
+  .layout.mobile .tut-concept { font-size: 11.5px; line-height: 1.38; }
+  .layout.mobile .tut-goal { padding: 6px 8px; }
+  .layout.mobile .tut-foot { padding: 4px 8px; }
+  body.is-mobile .tickets-modal .workshop-career-bar { padding: 6px 12px !important; gap: 6px !important; }
+  body.is-mobile .tickets-modal .filter-tabs { padding: 6px 12px !important; }
 }
 /* touch keeps :hover after a tap: no hover colours on the mobile layout */
 .layout.mobile .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
