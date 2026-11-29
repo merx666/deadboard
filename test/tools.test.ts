@@ -266,6 +266,48 @@ const missionPanel = new MissionPanelController({
 });
 missionPanel.render();
 assert(mockEl.innerHTML.includes('card-title'), 'MissionPanel should render card-title header');
+assert(!mockEl.innerHTML.includes('active-ticket-card'), 'MissionPanel hides service ticket card when none active');
+
+const ticketMissionPanel = new MissionPanelController({
+  getActiveScenario: () => scenario,
+  getLastVerify: () => null,
+  getMoves: () => 2,
+  getHintsShown: () => 0,
+  getSolvedIds: () => new Set<string>(),
+  getScenarios: () => [scenario],
+  getRevealedFlag: () => null,
+  isTutorialOpen: () => false,
+  getSideBodyEl: () => mockEl,
+  getModBoards: () => new Map(),
+  getVideos: () => ({}),
+  getActiveTicketSummary: () => ({
+    id: 'SRV-101',
+    title: 'Dead +3.3V Rail',
+    clientName: 'Jan Kowalski',
+    reward: 220,
+    par: 4,
+    balance: 450,
+    rankBadge: '🔧',
+    rankTitle: 'Technik',
+    currency: 'PLN',
+    isAccepted: true,
+  }),
+  esc: (s) => s,
+  txt: (s) => s,
+  toast: () => {},
+  runVerify: async () => {},
+  startTutorial: () => {},
+  openBoardCatalog: () => {},
+  openTicketsModal: () => {},
+  openScenario: async () => {},
+  openSchematic: async () => {},
+  playVideo: () => {},
+  setHintsShown: () => {},
+});
+ticketMissionPanel.render();
+assert(mockEl.innerHTML.includes('active-ticket-card'), 'MissionPanel renders active service ticket card');
+assert(mockEl.innerHTML.includes('SRV-101') && mockEl.innerHTML.includes('Jan Kowalski'), 'MissionPanel displays ticket ID and client');
+assert(mockEl.innerHTML.includes('btn-mission-tickets'), 'MissionPanel renders Service Desk action button');
 
 // Studio panel testing
 const studioPanel = new StudioPanelController({

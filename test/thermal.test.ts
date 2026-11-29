@@ -54,6 +54,9 @@ function run() {
     const sc = buildConnectivity(strong);
     const s2 = simulateSpice(strong, sc, { inject: { net: sc.netNames.indexOf('PP3V3_S5'), volts: 1, amps: 3 } }) as SpiceSim;
     assert(s2.ccLimited && Math.abs(s2.injected!.i - 3) < 0.05, `a harder short hits the 3 A current limit (${s2.injected!.i.toFixed(2)} A)`);
+    const gndNet = sc.netNames.indexOf('GND');
+    const sgnd = simulateSpice(strong, sc, { inject: { net: gndNet, volts: 1, amps: 3 } }) as SpiceSim;
+    assert(sgnd.source && sgnd.ccLimited && sgnd.injected?.v === 0 && sgnd.injected?.i === 3, 'injecting onto GND/copper-shorted net clamps into CC limit at 0 V / 3 A');
   }
   const fresh = () => { const m = new ThermalModel(b); m.setPower(pw); m.step(8); return m; };
   {

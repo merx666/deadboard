@@ -79,7 +79,18 @@ export function simulateSpice(board: Board, conn: Conn, opt: SpiceSimOpts = {}):
     }
   } else if (opt.inject) {
     const n = nl.netNode.get(opt.inject.net);
-    if (!n || n === '0') return emptySim();
+    if (!n) return emptySim();
+    if (n === '0') {
+      // Dead short directly to SPICE ground (e.g. GND pad or copper-bridged rail):
+      // bench supply clamps immediately into constant-current limit at ~0 V.
+      return {
+        ...emptySim(),
+        ground: opt.inject.net,
+        source: true,
+        ccLimited: true,
+        injected: { v: 0, i: opt.inject.amps },
+      } as Sim;
+    }
     ckt.elements.push({ kind: 'V', name: 'V_INJECT', n: ['inj_src', '0'], wave: { type: 'dc', v: opt.inject.volts } }, { kind: 'R', name: 'R_INJECT', n: ['inj_src', n], value: 0.05 });
   } else {
     const anySupply = [...nl.parts.values()].some((p) => p.type === 'battery' && p.device);

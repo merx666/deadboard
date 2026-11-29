@@ -20,6 +20,18 @@ export interface MissionPanelHost {
   getSideBodyEl(): HTMLElement;
   getModBoards(): Map<Scenario, ModBoard>;
   getVideos(): Record<string, { approach: { seconds: number }; solution: { seconds: number } }>;
+  getActiveTicketSummary?(): {
+    id: string;
+    title: string;
+    clientName: string;
+    reward: number;
+    par: number;
+    balance: number;
+    rankBadge: string;
+    rankTitle: string;
+    currency: string;
+    isAccepted: boolean;
+  } | null;
 
   esc(s: string): string;
   txt(s: string): string;
@@ -27,6 +39,7 @@ export interface MissionPanelHost {
   runVerify(): Promise<void>;
   startTutorial(): void;
   openBoardCatalog(): void;
+  openTicketsModal?(): void;
   openScenario(idx: number): Promise<void>;
   openSchematic(s: Scenario): Promise<void>;
   playVideo(scenarioId: string, which: 'approach' | 'solution'): void;
@@ -52,6 +65,7 @@ export class MissionPanelController {
     const modBoards = this.host.getModBoards();
     const videos = this.host.getVideos();
     const tutorialOpen = this.host.isTutorialOpen();
+    const ticketSummary = this.host.getActiveTicketSummary?.() ?? null;
 
     sideBodyEl.innerHTML = `
       <div class="card">
@@ -112,6 +126,24 @@ export class MissionPanelController {
             : ''
         }
       </div>
+
+      ${
+        ticketSummary
+          ? `
+        <div class="card" id="active-ticket-card">
+          <div class="card-title">
+            <span class="row">${icon('ticket', 13)}<span>${isPl ? `Zlecenie ${this.host.esc(ticketSummary.id)}` : `Ticket ${this.host.esc(ticketSummary.id)}`}</span></span>
+            <span class="badge ${ticketSummary.isAccepted ? 'info' : ''}">${this.host.esc(ticketSummary.rankBadge)} ${ticketSummary.balance} ${this.host.esc(ticketSummary.currency)}</span>
+          </div>
+          <div class="text-2" style="margin-bottom:6px">${this.host.esc(ticketSummary.clientName)} — ${this.host.esc(ticketSummary.title)}</div>
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <span class="muted">${isPl ? 'Premia' : 'Payout'}: <b>+${ticketSummary.reward} ${this.host.esc(ticketSummary.currency)}</b> · Par ${moves}/${ticketSummary.par}</span>
+            ${this.host.openTicketsModal ? `<button class="btn sm" id="btn-mission-tickets">${icon('ticket', 12)}<span>${isPl ? 'Biuro Zleceń' : 'Service Desk'}</span></button>` : ''}
+          </div>
+        </div>
+      `
+          : ''
+      }
 
       ${
         inTutTrack
@@ -230,6 +262,7 @@ export class MissionPanelController {
     sideBodyEl.querySelector('#btn-panel-verify')?.addEventListener('click', () => void this.host.runVerify());
     sideBodyEl.querySelector('#btn-start-tut')?.addEventListener('click', () => this.host.startTutorial());
     sideBodyEl.querySelector('#btn-open-catalog')?.addEventListener('click', () => this.host.openBoardCatalog());
+    sideBodyEl.querySelector('#btn-mission-tickets')?.addEventListener('click', () => this.host.openTicketsModal?.());
     sideBodyEl.querySelectorAll<HTMLButtonElement>('[data-open-sc]').forEach((b) => {
       b.addEventListener('click', () => {
         const idx = Number(b.dataset.openSc);

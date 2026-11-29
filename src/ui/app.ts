@@ -207,6 +207,8 @@ export class PcbApp {
   private shortcutsModal: ShortcutsModalController | null = null;
   private showTickets = false;
   private ticketsModal: TicketsModalController | null = null;
+  private ticketSummaryCache: ReturnType<NonNullable<import('./panels/missionPanel').MissionPanelHost['getActiveTicketSummary']>> = null;
+  private ticketSummarySeq = 0;
   private showReport = false;
   private reportModal: ReportModalController | null = null;
   private showFeedback = false;
@@ -607,6 +609,7 @@ export class PcbApp {
               <option value="board">Board PSU</option>
               <option value="inject1">Inject 1 V·3 A</option>
               <option value="inject3">Inject 3.3 V·1 A</option>
+              <option value="inject5">Inject 5 V·2 A</option>
             </select></label>
             <label class="bench-row"><span>Current limit</span><select id="ocp-select" title="Bench supply current limit (OCP)">
               <option value="0">No limit</option>
@@ -1119,8 +1122,13 @@ export class PcbApp {
     this.lastVerify = null;
     this.revealedFlag = null;
     this.compSearch = '';
+    this.psuInject = null;
     this.powerOn = true;
     this.boot.powerOff(); // a new board powers up from scratch
+    this.ticketSummaryCache = null;
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('deadboard_workshop_profile')) {
+      void this.refreshTicketSummary(sc.id);
+    }
     if (sc.solver && sc.solver !== this.solver) {
       this.solver = sc.solver; // for this board only: the saved preference is left alone
       if (sc.solver === 'spice-power') this.toast('This board runs on Solver: SPICE + PWR (regulator models and power states).', 'info');
@@ -1303,7 +1311,18 @@ export class PcbApp {
       this.solver !== 'fast' && this.dmmMode === 'V' && this.probeRed && this.probeRed.net >= 0
         ? [[this.probeRed.net, this.probeBlack?.net ?? -1]]
         : [];
-    if (this.psuInject && this.probeRed && this.probeRed.net >= 0) {
+    if (this.psuInject) {
+      if (!this.probeRed || this.probeRed.net < 0) {
+        // Bench supply replaced by floating injection lead: no board supply energy until red probe contacts a net.
+        return {
+          nodeOfNet: new Map<number, number>(),
+          V: new Float64Array(0),
+          ground: -1,
+          comps: new Map(),
+          source: false,
+          ccLimited: false,
+        };
+      }
       // injection replaces the board supply; always a SPICE solve (needs current limiting)
       return runSolver(this.solver === 'fast' ? 'spice' : this.solver, this.board, this.conn, {
         inject: { net: this.probeRed.net, volts: this.psuInject.volts, amps: this.psuInject.amps },
@@ -1351,8 +1370,12 @@ export class PcbApp {
 
   /** Bench-supply output: set voltage and the current it delivers. */
   private supplyReading(): { volts: number; amps: number; cc: boolean } {
+    if (!this.powerOn) return { volts: 0, amps: 0, cc: false };
+    if (this.psuInject && (!this.probeRed || this.probeRed.net < 0)) {
+      return { volts: this.psuInject.volts, amps: 0, cc: false };
+    }
     const sim = this.sim;
-    if (!this.powerOn || !sim?.source) return { volts: 0, amps: 0, cc: false };
+    if (!sim?.source) return { volts: 0, amps: 0, cc: false };
     const inj = (sim as { injected?: { v: number; i: number } }).injected;
     if (inj) return { volts: inj.v, amps: Math.max(0, inj.i), cc: !!sim.ccLimited };
     let amps = 0, volts = 0;
@@ -1366,11 +1389,11 @@ export class PcbApp {
   }
 
   private renderPsu() {
-    if (!this.powerOn && !this.boot.history.length) { this.psuBoxEl.innerHTML = ''; return; }
+    if (!this.powerOn && !this.psuInject && !this.boot.history.length) { this.psuBoxEl.innerHTML = ''; return; }
     if (!this.psuBoxEl.querySelector('.psu-card')) {
       this.psuBoxEl.innerHTML = `
         <div class="psu-card">
-          <div class="psu-head"><span>Bench supply</span><span class="muted" id="psu-mode"></span></div>
+          <div class="psu-head"><span>Bench supply</span><span class="muted" id="psu-status"></span></div>
           <div class="psu-lcd">
             <div class="v" id="psu-v"></div><div class="a" id="psu-a"></div>
             <div class="l">VOLTS</div><div class="l r">AMPS</div>
@@ -1387,16 +1410,28 @@ export class PcbApp {
       }
     }
     const rd = this.supplyReading();
-    const amps = this.powerOn ? this.boot.amps : 0;
+    const amps = this.psuInject ? rd.amps : this.powerOn ? this.boot.amps : 0;
     const q = (id: string) => this.psuBoxEl.querySelector<HTMLElement>(id)!;
     q('#psu-v').textContent = `${rd.volts.toFixed(2)} V`;
     q('#psu-a').textContent = amps >= 1 ? `${amps.toFixed(3)} A` : `${(amps * 1000).toFixed(1)} mA`;
-    q('#psu-mode').textContent = this.psuInject ? 'injection' : rd.cc ? 'CC limit' : this.ocpAmps > 0 ? `OCP ${this.ocpAmps} A` : 'CV';
+    q('#psu-status').textContent = this.psuInject
+      ? rd.cc ? `inject · CC (${this.psuInject.amps} A)` : `inject (${this.psuInject.volts} V·${this.psuInject.amps} A)`
+      : rd.cc ? 'CC limit' : this.ocpAmps > 0 ? `OCP ${this.ocpAmps} A` : 'CV';
     const st = q('#psu-state');
     const b = this.boot;
     let txt = '', warn = false;
     if (!this.powerOn) txt = 'Output off';
-    else if (!this.bootSequenced) txt = this.solver === 'spice-power' ? 'No power states found on this board' : 'Board powered (power-up sequence needs Solver: SPICE + PWR)';
+    else if (this.psuInject) {
+      if (!this.probeRed || this.probeRed.net < 0) {
+        warn = true;
+        txt = 'Injection armed — place red probe on target rail';
+      } else {
+        const netLabel = this.conn.netNames[this.probeRed.net] ?? `net#${this.probeRed.net}`;
+        txt = rd.cc
+          ? `Injecting into ${netLabel} — CC limit active (${amps.toFixed(2)} A)`
+          : `Injecting ${rd.volts.toFixed(2)} V into ${netLabel}`;
+      }
+    } else if (!this.bootSequenced) txt = this.solver === 'spice-power' ? 'No power states found on this board' : 'Board powered (power-up sequence needs Solver: SPICE + PWR)';
     else if (b.state === 'S0SW') txt = [...this.rails().byState.values()].some((r) => r.length)
       ? 'Running (S0) — all sequenced rails up'
       : 'Running (S0) — rail names carry no power states: the controller enables everything, check the rails yourself';
@@ -1701,6 +1736,7 @@ export class PcbApp {
               : `🏆 Ticket ${ticket.id} settled: net profit +${record.netProfit} CR (${starsStr}, Par: ${ticket.par}/${this.moves}). Rank: ${rank.badge} ${rank.titleEn}`,
             'success',
           );
+          void this.refreshTicketSummary(this.activeScenario.id);
         }
       }
     } else if (res.allPassed && res.topologyMismatch) {
@@ -1796,8 +1832,19 @@ export class PcbApp {
     });
     q('#psu-mode').addEventListener('change', (e) => {
       const v = (e.target as HTMLSelectElement).value;
-      this.psuInject = v === 'inject1' ? { volts: 1, amps: 3 } : v === 'inject3' ? { volts: 3.3, amps: 1 } : null;
-      if (this.psuInject) this.toast('Voltage injection: place the red probe on the shorted rail, then power on. The faulty part heats up — use Thermal view, freeze spray or IPA.', 'info');
+      this.psuInject =
+        v === 'inject1'
+          ? { volts: 1, amps: 3 }
+          : v === 'inject3'
+            ? { volts: 3.3, amps: 1 }
+            : v === 'inject5'
+              ? { volts: 5, amps: 2 }
+              : null;
+      if (this.psuInject) {
+        this.toast('Voltage injection: place the red probe on the shorted rail, then power on. The faulty part heats up — use Thermal view, freeze spray or IPA.', 'info');
+      } else if (this.powerOn) {
+        this.startBoot();
+      }
       this.recompute(true);
       this.renderUI();
     });
@@ -1837,6 +1884,9 @@ export class PcbApp {
       this.buildDom();
       this.bindEvents();
       this.renderUI();
+      if (this.ticketSummaryCache || (typeof localStorage !== 'undefined' && localStorage.getItem('deadboard_workshop_profile'))) {
+        void this.refreshTicketSummary(this.activeScenario.id);
+      }
     });
     q('#btn-shortcuts')?.addEventListener('click', () => {
       const next = !this.showShortcuts;
@@ -2384,7 +2434,13 @@ export class PcbApp {
       : { pos: pt, side, net: -1, label: 'Open / No copper' };
     if (which === 'red') this.probeRed = pin;
     else this.probeBlack = pin;
-    if (this.powerOn && (this.psuInject || (this.solver !== 'fast' && this.dmmMode === 'V'))) { this.sim = this.solve(); this.updateThermalPower(); }
+    if (this.powerOn && (this.psuInject || (this.solver !== 'fast' && this.dmmMode === 'V'))) {
+      this.sim = this.solve();
+      if (this.psuInject) this.applySim(true);
+      this.updateThermalPower();
+      this.renderTopHud();
+      this.renderPsu();
+    }
     sfxProbe();
     sfxClick();
     this.checkContinuityBeep();
@@ -2752,23 +2808,27 @@ export class PcbApp {
       const tutRow = this.mount.querySelector<HTMLElement>('[data-proxy="#btn-tutorial"]');
       if (tutRow) tutRow.hidden = !tutBoard;
     }
-    (this.mount.querySelector('#viz-select') as HTMLSelectElement).value = this.vizMode;
-    (this.mount.querySelector('#ocp-select') as HTMLSelectElement).value = String(this.ocpAmps);
-    (this.mount.querySelector('#solver-select') as HTMLSelectElement).value = this.solver;
+    const syncSel = (sel: string, val: string) => {
+      const el = this.mount.querySelector<HTMLSelectElement>(sel);
+      if (el) el.value = val;
+    };
+    syncSel('#viz-select', this.vizMode);
+    syncSel('#rework-mode', this.reworkMode.realistic ? `r${this.reworkMode.ironTemp}${this.reworkMode.flux ? 'f' : ''}` : 'instant');
+    syncSel('#preheat', String(this.preheatTemp));
+    syncSel('#psu-mode', !this.psuInject ? 'board' : this.psuInject.volts <= 1.5 ? 'inject1' : this.psuInject.volts <= 3.5 ? 'inject3' : 'inject5');
+    syncSel('#ocp-select', String(this.ocpAmps));
+    syncSel('#solver-select', this.solver);
   }
 
   private renderTopHud() {
     const coord = this.cursorWorld ? `${this.cursorWorld[0].toFixed(2)}, ${this.cursorWorld[1].toFixed(2)}` : '—';
 
     let psuItem = '';
-    if (this.powerOn && this.sim?.source) {
-      let totalI = 0;
-      for (const c of this.board.components) {
-        if (c.kind === 'battery') totalI += Math.max(0, this.sim.comps.get(c.id)?.i ?? 0);
-      }
-      const iStr = totalI >= 1 ? `${totalI.toFixed(2)} A` : `${(totalI * 1000).toFixed(1)} mA`;
-      const cc = !!this.sim.ccLimited;
-      psuItem = `<span class="sb-item ${cc ? 'warn' : ''}">Supply <span class="v">${iStr}${cc ? ' · CC' : ''}</span></span>`;
+    if (this.powerOn && (this.sim?.source || this.psuInject)) {
+      const rd = this.supplyReading();
+      const iStr = rd.amps >= 1 ? `${rd.amps.toFixed(2)} A` : `${(rd.amps * 1000).toFixed(1)} mA`;
+      const prefix = this.psuInject ? 'Inject ' : 'Supply ';
+      psuItem = `<span class="sb-item ${rd.cc ? 'warn' : ''}">${prefix}<span class="v">${iStr}${rd.cc ? ' · CC' : ''}</span></span>`;
     }
 
     let hoverTxt = '';
@@ -3441,6 +3501,34 @@ export class PcbApp {
     }
   }
 
+  private async refreshTicketSummary(scenarioId = this.activeScenario.id) {
+    const seq = ++this.ticketSummarySeq;
+    const { getCurrentRank, getTicketById, getTicketByScenarioId, getWorkshopProfile } = await import('../tickets/tickets');
+    if (seq !== this.ticketSummarySeq) return;
+    const profile = getWorkshopProfile();
+    const active = profile.activeTicketId ? getTicketById(profile.activeTicketId) : undefined;
+    const matched = active?.scenarioId === scenarioId ? active : getTicketByScenarioId(scenarioId);
+    if (!matched) {
+      this.ticketSummaryCache = null;
+    } else {
+      const isPl = getLang() === 'pl';
+      const rank = getCurrentRank(profile.reputationScore);
+      this.ticketSummaryCache = {
+        id: matched.id,
+        title: isPl ? matched.faultReport.title.pl : matched.faultReport.title.en,
+        clientName: matched.customer.name,
+        reward: matched.laborPayout,
+        par: matched.par,
+        balance: profile.totalFunds,
+        rankBadge: rank.badge,
+        rankTitle: isPl ? rank.titlePl : rank.titleEn,
+        currency: isPl ? 'PLN' : 'CR',
+        isAccepted: profile.activeTicketId === matched.id,
+      };
+    }
+    if (this.activeTab === 'mission') this.renderMissionTab();
+  }
+
   private getMissionPanel(): MissionPanelController {
     if (!this.missionPanel) {
       this.missionPanel = new MissionPanelController({
@@ -3455,6 +3543,7 @@ export class PcbApp {
         getSideBodyEl: () => this.sideBodyEl,
         getModBoards: () => this.modBoards,
         getVideos: () => this.videos,
+        getActiveTicketSummary: () => this.ticketSummaryCache,
 
         esc: (s) => this.esc(s),
         txt: (s) => this.txt(s),
@@ -3462,6 +3551,12 @@ export class PcbApp {
         runVerify: () => this.runVerify(),
         startTutorial: () => this.startTutorial(),
         openBoardCatalog: () => this.openBoardCatalog(),
+        openTicketsModal: () => {
+          this.closeAllModals();
+          this.showTickets = true;
+          this.modalPos = [0, 0];
+          this.renderModal();
+        },
         openScenario: (idx) => this.openScenario(idx),
         openSchematic: (s) => this.openSchematic(s),
         playVideo: (id, which) => this.playVideo(id, which),
@@ -3813,6 +3908,7 @@ export class PcbApp {
             if (idx >= 0) {
               await this.openScenario(idx);
               this.refreshScenarioSelect();
+              void this.refreshTicketSummary(scenarioId);
             } else {
               this.toast(getLang() === 'pl' ? `Nie znaleziono scenariusza: ${scenarioId}` : `Scenario not found: ${scenarioId}`, 'warn');
             }
@@ -3821,6 +3917,7 @@ export class PcbApp {
           onClose: () => {
             this.showTickets = false;
             this.renderModal();
+            void this.refreshTicketSummary(this.activeScenario.id);
           },
           toast: (msg, kind) => this.toast(msg, kind),
           isSuppressModalBgClose: () => this.suppressModalBgClose,
