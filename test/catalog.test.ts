@@ -1,4 +1,4 @@
-// Unit tests for DEADBOARD component parts catalog and smart search engine
+// Unit tests for OpenBreadboard component parts catalog and smart search engine
 import {
   SUPPLIER_PARTS,
   findPartById,
@@ -17,7 +17,7 @@ function assert(condition: unknown, message: string): asserts condition {
   }
 }
 
-console.log('Running deadboard catalog & parts search tests...');
+console.log('Running OpenBreadboard catalog & parts search tests...');
 
 // 1. Basic catalog integrity & rich tags
 assert(Array.isArray(SUPPLIER_PARTS), 'SUPPLIER_PARTS must be an array');

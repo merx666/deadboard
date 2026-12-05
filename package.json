@@ -1,14 +1,14 @@
 {
-  "name": "deadboard",
+  "name": "openbreadboard",
   "private": true,
   "version": "0.1.0",
-  "description": "Board-level repair trainer: diagnose and fix simulated circuit boards on a realistic bench, in the browser.",
+  "description": "OpenBreadboard — interactive PCB design, SPICE simulation, and board-level repair studio in the browser.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/merx666/deadboard.git"
+    "url": "https://github.com/merx666/openbreadboard.git"
   },
-  "homepage": "https://github.com/merx666/deadboard#readme",
+  "homepage": "https://openbreadboard.online",
   "type": "module",
   "scripts": {
     "dev": "vite",

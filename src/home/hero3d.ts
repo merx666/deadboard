@@ -1,4 +1,4 @@
-// Interactive 3D Motherboard Viewer for DEADBOARD homepage
+// Interactive 3D Motherboard Viewer for OpenBreadboard homepage
 // Renders open-hardware boards (ESP32, Pico, Arduino Uno, MNT Reform 2, Jetson Nano)
 // with high-performance 360-degree free orbit, mouse drag, touch pinch zoom, and Top/Bottom inspection.
 //
@@ -840,7 +840,7 @@ export class Hero3DViewer {
         ctx.fillText('BOTTOM LAYER · REVERSE PINOUT', centerPt[0], centerPt[1] - 4 * (scale / 4));
         ctx.font = `${Math.max(6, Math.floor(1.0 * scale))}px "JetBrains Mono", monospace`;
         ctx.fillStyle = 'rgba(200, 210, 225, 0.55)';
-        ctx.fillText('LEAD-FREE RoHS · DEADBOARD 3D', centerPt[0], centerPt[1] + 3 * (scale / 4));
+        ctx.fillText('LEAD-FREE RoHS · OPENBREADBOARD 3D', centerPt[0], centerPt[1] + 3 * (scale / 4));
       }
     } else {
       // 3. Batched Top Copper Traces (with special golden glow for antenna traces)

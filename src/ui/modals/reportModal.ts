@@ -41,7 +41,7 @@ export class ReportModalController {
     const probeRed = this.ctx.getProbeRed();
     const probeBlack = this.ctx.getProbeBlack();
 
-    const reportMd = `# Protokół Diagnozy i Weryfikacji Projektu LiveBoard (PulsePCB Studio)
+    const reportMd = `# Protokół Diagnozy i Weryfikacji Projektu OpenBreadboard
 **Płytka badana**: ${tr.title} (${s.id})
 **Data badania**: ${dateStr}
 **Status końcowy**: ${isSolved ? '✅ ZALICZONO (Zgodność z projektem)' : '⏳ W TRAKCIE DIAGNOZY'}
@@ -68,7 +68,7 @@ ${s.objectives.map((o: Objective, idx: number) => {
 }).join('\n')}
 
 ---
-*Wygenerowano przez LiveBoard Studio · Laboratorium Elektroniki*
+*Wygenerowano przez OpenBreadboard Studio · Laboratorium Elektroniki*
 `;
 
     const modalPos = this.ctx.getModalPos();
@@ -118,7 +118,7 @@ ${s.objectives.map((o: Objective, idx: number) => {
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `liveboard-${s.id}-telemetria.json`;
+      a.download = `openbreadboard-${s.id}-telemetria.json`;
       a.click();
     });
   }

@@ -1,4 +1,4 @@
-// DEADBOARD homepage: fonts, brand mark, icons, the power-up log, i18n, legacy share links.
+// OpenBreadboard homepage: fonts, brand mark, icons, the power-up log, i18n, legacy share links.
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import './home.css';
@@ -92,13 +92,13 @@ function renderLandingText(lang: Lang) {
   const figcaption = document.querySelector<HTMLElement>('#hero-figcaption');
   if (figcaption) {
     figcaption.textContent = lang === 'pl'
-      ? 'Interaktywny model 3D otwartej płytki drukowanej w LiveBoard: swobodny obrót w 3D, inspekcja ścieżek, padów i elementów SMD/THT przed symulacją.'
-      : 'Interactive 3D PCB model in LiveBoard: free 360° orbit, inspect traces, pads, and SMD/THT footprints with real-time SPICE simulation.';
+      ? 'Interaktywny model 3D otwartej płytki drukowanej w OpenBreadboard: swobodny obrót w 3D, inspekcja ścieżek, padów i elementów SMD/THT przed symulacją.'
+      : 'Interactive 3D PCB model in OpenBreadboard: free 360° orbit, inspect traces, pads, and SMD/THT footprints with real-time SPICE simulation.';
   }
 
   const frameTitle = document.querySelector<HTMLElement>('#hero-frame-title');
   if (frameTitle) {
-    frameTitle.textContent = lang === 'pl' ? 'LiveBoard — interaktywne studio 3D PCB' : 'LiveBoard — 3D PCB interactive studio';
+    frameTitle.textContent = lang === 'pl' ? 'OpenBreadboard — interaktywne studio 3D PCB' : 'OpenBreadboard — 3D PCB interactive studio';
   }
 
   const barOpen = document.querySelector<HTMLAnchorElement>('.hero-bar-open');

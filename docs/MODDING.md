@@ -1,6 +1,6 @@
-# Tworzenie własnych płytek: Przewodnik po modyfikacjach DEADBOARD
+# Tworzenie własnych płytek: Przewodnik po modyfikacjach OpenBreadboard
 
-**Modyfikacja (Mod)** dodaje nowe płytki do symulatora DEADBOARD: Twoje własne projekty z KiCada, przekonwertowane płyty open-hardware lub wyzwania naprawcze (CTF) stworzone na stole warsztatowym. Do każdej płytki możesz dołączyć **listę elementów (BOM)** z oznaczeniami PCBWay/LCSC oraz **schemat ideowy**, który gracze mogą otworzyć obok płytki podczas badania multimetrem.
+**Modyfikacja (Mod)** dodaje nowe płytki do symulatora OpenBreadboard: Twoje własne projekty z KiCada, przekonwertowane płyty open-hardware lub wyzwania naprawcze (CTF) stworzone na stole warsztatowym. Do każdej płytki możesz dołączyć **listę elementów (BOM)** z oznaczeniami PCBWay/LCSC oraz **schemat ideowy**, który gracze mogą otworzyć obok płytki podczas badania multimetrem.
 
 Modyfikacje to zwykłe pliki: katalog (lub archiwum `.zip`) z małym plikiem konfiguracyjnym `mod.json` listującym Twoje płytki. Mody nie zawierają kodu wykonywalnego — instalacja modyfikacji innych osób w przeglądarce jest w 100% bezpieczna.
 
@@ -10,7 +10,7 @@ Nie musisz być programistą. Jeśli potrafisz wyeksportować plik z KiCada, sko
 
 ## ⚡ Najszybsza metoda: Wbudowany Kreator i Eksport z Warsztatu
 
-Każda płytka w DEADBOARD może stać się modyfikacją bez dotykania ręcznie plików JSON:
+Każda płytka w OpenBreadboard może stać się modyfikacją bez dotykania ręcznie plików JSON:
 
 1. **Użyj Kreatora Płytek (klawisz K na warsztacie):**
    - Wybierz szablon bazowy (ESP32 DevKit, Raspberry Pi Pico RP2040, Arduino Uno R3, zasilacz Step-Down TPS54302 lub czysty laminat FR-4).
@@ -49,14 +49,14 @@ Kompletny przykład konfiguracji:
 
 ```json
 {
-  "format": "deadboard-mod/1",
+  "format": "openbreadboard-mod/1",
   "id": "moj-mod-esp32",
   "name": "ESP32 IoT Diagnostic Pack",
   "version": "1.0.0",
   "author": "Jan Elektronik",
   "description": "Zestaw wyzwań serwisowych dla modułów IoT ESP32 oraz przetwornic impulsowych DC-DC.",
   "license": "CC-BY-4.0",
-  "homepage": "https://github.com/merx666/deadboard",
+  "homepage": "https://github.com/merx666/openbreadboard",
   "boards": [
     {
       "id": "esp32-iot-repair",
@@ -79,7 +79,7 @@ Kompletny przykład konfiguracji:
 
 | Pole | Wymagane | Opis |
 | --- | --- | --- |
-| `format` | tak | Zawsze `"deadboard-mod/1"`. |
+| `format` | tak | Zawsze `"openbreadboard-mod/1"` (wspierane są też starsze paczki `"deadboard-mod/1"`). |
 | `id` | tak | Unikalny identyfikator moda (małe litery, cyfry, myślniki, np. `jan-esp32-boards`). Zainstalowanie moda o tym samym `id` **zastępuje** poprzednią wersję. |
 | `name` | tak | Nazwa wyświetlana graczom w katalogu. |
 | `license` | tak | Identyfikator licencji [SPDX](https://spdx.org/licenses/): `CC-BY-4.0`, `CC0-1.0`, `MIT`, `CERN-OHL-S-2.0` itp. |
@@ -132,5 +132,5 @@ Obsługiwane są separatory: przecinek (`,`), średnik (`;`) oraz tabulator (`\t
 
 ## 🔬 Otwarte Repozytorium i Współpraca
 
-Kod źródłowy DEADBOARD oraz przykładowe modyfikacje są dostępne na GitHubie:  
-👉 [https://github.com/merx666/deadboard](https://github.com/merx666/deadboard)
+Kod źródłowy OpenBreadboard oraz przykładowe modyfikacje są dostępne na GitHubie:  
+👉 [https://github.com/merx666/openbreadboard](https://github.com/merx666/openbreadboard)

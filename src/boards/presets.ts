@@ -317,7 +317,7 @@ export function createEsp32DevScenario(): Scenario {
     id: 'preset-esp32-devkit',
     meta: {
       title: 'ESP32 DevKit V1 (Wi-Fi + BLE / 3.3V LDO)',
-      author: 'DEADBOARD Studio',
+      author: 'OpenBreadboard Studio',
       difficulty: 2,
       description: 'Oficjalna płytka ewaluacyjna ESP32 DevKit V1 z anteną meandrową PCB, metalowym ekranem RF ESP-WROOM-32, stabilizatorem AMS1117-3.3V, zabezpieczeniem wejścia USB, przyciskami EN/BOOT oraz 30 wyprowadzeniami GPIO.',
       hints: [
@@ -515,7 +515,7 @@ export function createArduinoUnoScenario(): Scenario {
     id: 'preset-arduino-uno',
     meta: {
       title: 'Arduino Uno R3 (ATmega328P / 5V & 3.3V)',
-      author: 'DEADBOARD Studio',
+      author: 'OpenBreadboard Studio',
       difficulty: 2,
       description: 'Klasyczna płyta deweloperska Arduino Uno R3 z procesorem ATmega328P w podstawce DIP-28, gniazdem zasilania DC 9V, gniazdem USB Type-B, stabilizatorami 5.0V i 3.3V oraz diodami ON i L (D13).',
       hints: [
@@ -676,7 +676,7 @@ export function createRaspberryPiPicoScenario(): Scenario {
     id: 'preset-rpi-pico',
     meta: {
       title: 'Raspberry Pi Pico (RP2040 & RT6150B Buck-Boost)',
-      author: 'DEADBOARD Studio',
+      author: 'OpenBreadboard Studio',
       difficulty: 3,
       description: 'Oficjalna architektura Raspberry Pi Pico: dwurdzeniowy mikrokontroler RP2040, przetwornica impulsowa buck-boost RT6150B, pamięć QSPI Flash W25Q128, dioda LED na GP25 oraz 40 padów krawędziowych (castellated).',
       hints: [
@@ -818,7 +818,7 @@ export function createRaspberryPiZeroScenario(): Scenario {
     id: 'preset-rpi-zero',
     meta: {
       title: 'Raspberry Pi Zero 2 W (RP3A0 SiP / Wi-Fi)',
-      author: 'DEADBOARD Studio',
+      author: 'OpenBreadboard Studio',
       difficulty: 3,
       description: 'Zminiaturyzowany komputer jednopłytkowy Raspberry Pi Zero 2 W z 64-bitowym 4-rdzeniowym procesorem Broadcom RP3A0-AU (Cortex-A53), modułem Wi-Fi/BT, portem mini-HDMI, dwoma portami microUSB, złączem kamery CSI i 40-pinowym złączem GPIO.',
       hints: [
@@ -900,7 +900,7 @@ export function createDcDcBuckScenario(): Scenario {
     id: 'preset-dcdc-buck',
     meta: {
       title: 'Regulowana przetwornica Step-Down TPS54302 (12V → 3.3V 3A)',
-      author: 'DEADBOARD Studio',
+      author: 'OpenBreadboard Studio',
       difficulty: 3,
       description: 'Klasyczny układ przetwornicy impulsowej ze sprzężeniem zwrotnym FB, kondensatorem bootstrap i dławikiem 4.7µH. Zbadaj kluczowanie na węźle SW oscyloskopem.',
       hints: [
@@ -1023,7 +1023,7 @@ export function createAutomotiveEcuScenario(): Scenario {
     id: 'preset-automotive-ecu',
     meta: {
       title: 'Sterownik silnika ECU (Architektura EDC / 12V)',
-      author: 'DEADBOARD Automotive Lab',
+      author: 'OpenBreadboard Automotive Lab',
       difficulty: 3,
       description: 'Przemysłowy sterownik wtrysku i zasilania ECU: stałe zasilanie 12V (KL30), linia zapłonu (KL15), dioda zabezpieczająca TVS, bezpiecznik 5A, stabilizator 5V logiczny i referencyjny sensorów oraz stopień mocy wtryskiwacza z diodą gaszącą.',
       hints: [

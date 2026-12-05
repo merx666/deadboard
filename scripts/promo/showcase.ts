@@ -4,8 +4,8 @@
 //   npm run showcase -- --base http://localhost:5199
 //   npm run showcase -- --hook                # keep the 3 s thermal cold open at the start
 //
-// Writes docs/media/deadboard-showcase.mp4 (1920×1080, H.264, no audio), a README loop
-// (deadboard-showcase.gif) and a poster. The page runs `--slow` times slower than the video
+// Writes docs/media/openbreadboard-showcase.mp4 (1920×1080, H.264, no audio), a README loop
+// (openbreadboard-showcase.gif) and a poster. The page runs `--slow` times slower than the video
 // (default 2.5): frames are captured with real timestamps and retimed, so motion is smooth.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -42,7 +42,7 @@ class Show {
   }
   app<T>(fn: string, ...a: unknown[]): Promise<T> {
     return this.page.evaluate(([f, x]) => {
-      const d = window.deadboard as unknown as Record<string, ((...args: unknown[]) => unknown) | undefined>;
+      const d = window.openbreadboard as unknown as Record<string, ((...args: unknown[]) => unknown) | undefined>;
       return d?.[f]?.(...x) as T;
     }, [fn, a] as const);
   }
@@ -268,16 +268,16 @@ async function script(s: Show, prep: Prep) {
   await s.hold(1.6);
   await s.pr('bullets', ['Free & open source', 'Runs in the browser (WebGPU)', 'Build and share your own repair challenges'], 150);
   await s.hold(1.2);
-  await s.pr('link', 'merx666.github.io/deadboard', 215, 'try it ▸ ');
+  await s.pr('link', 'openbreadboard.online', 215, 'try it ▸ ');
   await s.hold(1.6);
-  await s.pr('link', 'github.com/merx666/deadboard', 275, 'source ▸ ');
+  await s.pr('link', 'github.com/merx666/openbreadboard', 275, 'source ▸ ');
   await s.hold(4.2);
   s.mark('end');
 }
 
 async function main() {
   mkdirSync(OUT, { recursive: true });
-  const tmp = mkdtempSync(join(tmpdir(), 'deadboard-showcase-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'openbreadboard-showcase-'));
   const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal'] });
   try {
     const ctx = await browser.newContext({ viewport: { width: STAGE.width, height: STAGE.height }, deviceScaleFactor: STAGE.scale });
@@ -287,8 +287,8 @@ async function main() {
     // tsx may wrap functions in __name(); give the page a no-op so the serialized stage runs
     await page.addInitScript({ content: `var __name = (f) => f; (${STAGE_INIT.toString()})(${SLOW}, ${JSON.stringify(FRAME)});` });
     await page.goto(`${BASE}/app.html?automation=1`);
-    await page.waitForFunction(() => window.deadboard?.ready() && window.__pr, null, { timeout: 60000 });
-    await page.evaluate((id) => window.deadboard?.open(id), 'demo-mnt-reform2-mb30');
+    await page.waitForFunction(() => window.openbreadboard?.ready() && window.__pr, null, { timeout: 60000 });
+    await page.evaluate((id) => window.openbreadboard?.open(id), 'demo-mnt-reform2-mb30');
     await page.locator('#tut-close').click({ timeout: 1000 }).catch(() => {});
     await page.waitForTimeout(2500); // board load + power-up sequence settles before the first frame
 
@@ -321,7 +321,7 @@ async function main() {
     const realFps = (frames.length - first) / ((frames[frames.length - 1] - frames[first]) / 1000);
     console.log(`captured ${frames.length - first} frames at ${realFps.toFixed(1)} fps real → ${(realFps * SLOW).toFixed(1)} fps in the video`);
 
-    const mp4 = join(OUT, 'deadboard-showcase.mp4');
+    const mp4 = join(OUT, 'openbreadboard-showcase.mp4');
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(tmp, 'list.ffconcat'),
       '-vf', 'scale=1920:1080:flags=lanczos,fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '20',
       '-profile:v', 'high', '-movflags', '+faststart', '-an', mp4]);
@@ -333,11 +333,11 @@ async function main() {
       '-vf', 'fps=12,scale=880:-1:flags=lanczos,palettegen=stats_mode=diff', pal]);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', gifFrom.toFixed(2), '-t', (gifTo - gifFrom).toFixed(2), '-i', mp4, '-i', pal,
       '-lavfi', 'fps=12,scale=880:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
-      join(OUT, 'deadboard-showcase.gif')]);
+      join(OUT, 'openbreadboard-showcase.gif')]);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', (KEEP_HOOK ? m.hook + 1.6 : m.hero + 2.2).toFixed(2), '-i', mp4, '-frames:v', '1', '-q:v', '3',
-      join(OUT, 'deadboard-showcase-poster.jpg')]);
+      join(OUT, 'openbreadboard-showcase-poster.jpg')]);
     console.log('chapters (s):', Object.fromEntries(Object.entries(m).map(([k, v]) => [k, +v.toFixed(1)])));
-    for (const f of ['deadboard-showcase.mp4', 'deadboard-showcase.gif', 'deadboard-showcase-poster.jpg']) {
+    for (const f of ['openbreadboard-showcase.mp4', 'openbreadboard-showcase.gif', 'openbreadboard-showcase-poster.jpg']) {
       const p = join(OUT, f);
       if (existsSync(p)) console.log(`${p}: ${(Number(execFileSync('stat', ['-f', '%z', p]).toString()) / 1e6).toFixed(1)} MB`);
     }

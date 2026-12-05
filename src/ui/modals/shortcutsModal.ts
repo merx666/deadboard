@@ -17,7 +17,7 @@ export class ShortcutsModalController {
       <div class="modal-backdrop" id="sc-close-bg">
         <div class="modal" style="transform: translate3d(${modalPos[0]}px, ${modalPos[1]}px, 0); max-width: 680px;">
           <div class="modal-head" title="Drag to move window">
-            <h2>${isPl ? 'Skróty Klawiszowe Warsztatu LiveBoard' : 'LiveBoard Bench Keyboard Shortcuts'}</h2>
+            <h2>${isPl ? 'Skróty Klawiszowe Warsztatu OpenBreadboard' : 'OpenBreadboard Bench Keyboard Shortcuts'}</h2>
             <button class="btn ghost icon sm" id="sc-close" title="Close">${icon('x', 14)}</button>
           </div>
           <div class="card" style="padding:16px;">

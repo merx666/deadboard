@@ -1,18 +1,21 @@
 /**
- * Internationalization (i18n) module for LiveBoard (PulsePCB).
+ * Internationalization (i18n) module for OpenBreadboard.
  * Supports Polish (pl - default) and English (en).
- * Stored in localStorage ('liveboard_lang' / 'deadboard_lang') with instant runtime reactivity.
+ * Stored in localStorage ('openbreadboard_lang', falling back to legacy keys) with instant runtime reactivity.
  */
 
 export type Lang = 'pl' | 'en';
 
-const STORAGE_KEY = 'liveboard_lang';
+const STORAGE_KEY = 'openbreadboard_lang';
 
 export function getInitialLang(): Lang {
   if (typeof window === 'undefined') return 'pl';
   const urlParam = new URLSearchParams(window.location.search).get('lang');
   if (urlParam === 'en' || urlParam === 'pl') return urlParam;
-  const stored = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem('deadboard_lang');
+  const stored =
+    localStorage.getItem(STORAGE_KEY) ??
+    localStorage.getItem('liveboard_lang') ??
+    localStorage.getItem('deadboard_lang');
   if (stored === 'en' || stored === 'pl') return stored;
   return 'pl'; // Default to Polish as requested
 }
@@ -162,11 +165,11 @@ export interface I18nDict {
 
 export const DICT_PL: I18nDict = {
   brand: {
-    name: 'LiveBoard',
-    descriptor: 'PulsePCB Studio — Interaktywne Projektowanie i Symulacja Własnych Płytek PCB',
+    name: 'OpenBreadboard',
+    descriptor: 'OpenBreadboard — Interaktywne Projektowanie, Symulacja i Naprawa Płytek PCB',
   },
   nav: {
-    home: 'Strona główna LiveBoard',
+    home: 'Strona główna OpenBreadboard',
     browseBoards: 'Przeglądaj projekty i wyzwania',
     newBoard: 'Nowy projekt PCB',
     importBoard: 'Importuj .brd, .kicad_pcb, .pcbfix.json lub mod .zip',
@@ -542,7 +545,7 @@ export const DICT_PL: I18nDict = {
     close: 'Zamknij',
   },
   shortcuts: {
-    title: 'Skróty Klawiszowe Warsztatu LiveBoard',
+    title: 'Skróty Klawiszowe Warsztatu OpenBreadboard',
     toolsHeading: 'Wybór Narzędzi',
     navigationHeading: 'Sterowanie Widokiem i Kamerą',
     actionsHeading: 'Operacje Warsztatowe',
@@ -552,11 +555,11 @@ export const DICT_PL: I18nDict = {
 
 export const DICT_EN: I18nDict = {
   brand: {
-    name: 'LiveBoard',
-    descriptor: 'PulsePCB Prototyping & Circuit Simulation Studio',
+    name: 'OpenBreadboard',
+    descriptor: 'OpenBreadboard — Interactive PCB Design, SPICE Simulation & Repair Studio',
   },
   nav: {
-    home: 'LiveBoard home',
+    home: 'OpenBreadboard home',
     browseBoards: 'Browse all boards & challenge lab',
     newBoard: 'New blank PCB project',
     importBoard: 'Import .brd, .kicad_pcb, .pcbfix.json, or a mod .zip',
@@ -867,7 +870,7 @@ export const DICT_EN: I18nDict = {
     close: 'Close',
   },
   shortcuts: {
-    title: 'LiveBoard Studio Keyboard Shortcuts',
+    title: 'OpenBreadboard Studio Keyboard Shortcuts',
     toolsHeading: 'Tool Selection',
     navigationHeading: 'Navigation & Camera',
     actionsHeading: 'Bench Actions',

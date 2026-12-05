@@ -1,4 +1,4 @@
-// Polish translations for all DEADBOARD tutorial steps, topics, and beginner primer
+// Polish translations for all OpenBreadboard tutorial steps, topics, and beginner primer
 
 export const TUTORIAL_TOPICS_PL: Record<string, string[]> = {
   'builtin-first-light': ['Ścieżki i Pady', 'Miernik V⎓ i Ω', 'Mostkowanie ścieżki'],

@@ -40,7 +40,7 @@ function firstLight() {
   k.text([14, 2.2], 'FIRST LIGHT  rev A', 1.4);
   return finalize('builtin-first-light', {
     title: 'First Light',
-    author: 'DEADBOARD',
+    author: 'OpenBreadboard',
     difficulty: 1,
     description: 'A tiny flashlight: coin cell, push button, resistor, red LED. Pressing SW1 should light D1 — but nothing happens. Find the fault, repair it, then run the test bench.',
     hints: [
@@ -57,7 +57,7 @@ function tutColdJoint() {
   const k = coinLedBoard('green', 'TUTORIAL 2  COLD JOINT');
   return finalize('builtin-tut-cold-joint', {
     title: 'Cold Joint 101',
-    author: 'DEADBOARD Academy',
+    author: 'OpenBreadboard Academy',
     difficulty: 1,
     description: 'Beginner Tutorial 2: Only three parts — coin cell BT1, 100 Ω resistor R1, and green LED D1. Every trace on top is intact, yet no current flows and D1 is dark. Flip the board to inspect how through-hole parts are soldered underneath.',
     hints: [
@@ -74,7 +74,7 @@ function tutSolderBridge() {
   const k = coinLedBoard('red', 'TUTORIAL 3  SOLDER BRIDGE');
   return finalize('builtin-tut-solder-bridge', {
     title: 'Solder Bridge 101',
-    author: 'DEADBOARD Academy',
+    author: 'OpenBreadboard Academy',
     difficulty: 1,
     description: 'Beginner Tutorial 3: The battery is delivering ~28 mA, yet red LED D1 is completely dark! Learn the difference between an open circuit and a short circuit, and clean up excess solder with Desolder wick.',
     hints: [
@@ -91,7 +91,7 @@ function tutPolarity() {
   const k = coinLedBoard('yellow', 'TUTORIAL 4  POLARITY');
   return finalize('builtin-tut-polarity', {
     title: 'One-Way LED',
-    author: 'DEADBOARD Academy',
+    author: 'OpenBreadboard Academy',
     difficulty: 1,
     description: 'Beginner Tutorial 4: Resistors work either way round, but diodes and LEDs are one-way valves (Anode + to Cathode K). Use the silkscreen markings and Multimeter Diode mode to spot and fix a reversed LED.',
     hints: [
@@ -115,7 +115,7 @@ function tutResistor() {
   k.text([29, 2.5], 'TUTORIAL 5  OHMS LAW', 1.4);
   return finalize('builtin-tut-resistor', {
     title: 'Resistor & Ohm\'s Law',
-    author: 'DEADBOARD Academy',
+    author: 'OpenBreadboard Academy',
     difficulty: 1,
     description: 'Beginner Tutorial 5: A 5 V USB supply feeds blue LED D1 through resistor R1. The design calls for R1 = 150 Ω (~12 mA), but someone fitted a 100 kΩ resistor from the wrong bin, starving D1 to 0.02 mA.',
     hints: [
@@ -143,7 +143,7 @@ function tutDivider() {
   k.text([29, 32.5], 'TUTORIAL 6  2.5V DIVIDER', 1.4);
   return finalize('builtin-tut-divider', {
     title: 'Voltage Divider 101',
-    author: 'DEADBOARD Academy',
+    author: 'OpenBreadboard Academy',
     difficulty: 1,
     description: 'Beginner Tutorial 6: Not every circuit lights an LED — many split a supply rail to create a reference voltage on a Test Point (TP1). Learn how two 10 kΩ resistors divide 5.0 V in half to 2.50 V, and populate the missing R2 footprint.',
     hints: [
@@ -180,7 +180,7 @@ function bridgeTroll() {
   void sw;
   return finalize('builtin-bridge-troll', {
     title: 'Bridge Troll',
-    author: 'DEADBOARD',
+    author: 'OpenBreadboard',
     difficulty: 2,
     description: 'Two indicator LEDs share one button. Hand-soldered in a hurry: D1 stays dark and D2 never lights. There is more than one fault. Hint: the interesting side of a through-hole board is the bottom.',
     hints: [
@@ -216,7 +216,7 @@ function backwardsDay() {
   k.text([30, 37.5], 'BACKWARDS DAY', 1.4);
   return finalize('builtin-backwards-day', {
     title: 'Backwards Day',
-    author: 'DEADBOARD',
+    author: 'OpenBreadboard',
     difficulty: 3,
     description: 'A USB-powered status light with a yellow and a blue LED. The intern assembled it from the wrong reel and was not careful with orientation. Both LEDs must light when 5 V is applied.',
     hints: [
@@ -255,7 +255,7 @@ function ghostShort() {
   k.text([36, 2.5], 'GHOST SHORT  5V REF', 1.4);
   return finalize('builtin-ghost-short', {
     title: 'Ghost Short',
-    author: 'DEADBOARD',
+    author: 'OpenBreadboard',
     difficulty: 4,
     description: 'A 5 V reference board: power LED D1 plus a divider that must put 2.5 V (±0.2 V) on TP1. It came back from the field dead with a blown fuse and a missing part. Replace the fuse without finding the cause and it will just blow again.',
     hints: [
@@ -380,7 +380,7 @@ function dieselEcu() {
     'builtin-diesel-ecu',
     {
       title: 'Diesel ECU: No 5V Sensor Supply',
-      author: 'DEADBOARD Automotive Lab',
+      author: 'OpenBreadboard Automotive Lab',
       difficulty: 4,
       description:
         'A Common Rail diesel powertrain ECU (Bosch EDC architecture). Vehicle diagnostics report DTC P0641 / P0651 (Sensor Reference Voltage A/B Circuit Open/Short). The engine cranks but will not start. The 5V logic rail powers the microcontroller, but the protected 5V sensor reference rail feeding the rail pressure and MAP sensors is dead. Find the short, repair the sensor rail, and restore both 5V logic and sensor supplies.',
@@ -456,7 +456,7 @@ function esp32LdoShort() {
     'builtin-esp32-ldo-short',
     {
       title: 'ESP32: 3.3V Rail Short Circuit',
-      author: 'DEADBOARD Academy',
+      author: 'OpenBreadboard Academy',
       difficulty: 3,
       description:
         'An ESP32 DevKit V1 board powered via 5V USB. The board does not power up, the red power LED D1_PWR remains dark, and the 3.3V system rail is dead (0.0 V). Use the Multimeter in Diode/Ω mode or Golden Board Reference to trace the short, wick away the solder bridge on the 3.3V capacitor C2, replace the blown polyfuse F1, and restore 3.3V system power.',
@@ -521,7 +521,7 @@ function arduinoUnoPolyfuse() {
     'builtin-arduino-polyfuse',
     {
       title: 'Arduino Uno: Dead Over USB',
-      author: 'DEADBOARD Academy',
+      author: 'OpenBreadboard Academy',
       difficulty: 2,
       description:
         'An Arduino Uno R3 board connected via USB Type-B cable. The green ON power LED is dark, and the 5V and 3.3V rails read 0.0 V. Check continuity from the USB connector through the PTC polyfuse F1 and protection diode D1, reflow the cold joint, replace the blown polyfuse, and restore Arduino power.',
@@ -611,7 +611,7 @@ function laptopPpbusShort() {
     'builtin-laptop-ppbus-short',
     {
       title: 'MacBook Pro: PPBUS_G3H Short Circuit',
-      author: 'DEADBOARD Logic Lab',
+      author: 'OpenBreadboard Logic Lab',
       difficulty: 4,
       description:
         'MacBook Pro logic board A1708 (820-00840) completely dead: draws 5V 0.03A from USB-C amp meter, PPBUS_G3H reads 0.00 V and has 0.2 Ω short to ground. Polyfuse F7000 is open. Locate the cracked MLCC capacitor C7050 heating up on thermal IR, remove the short, replace the blown fuse, and restore 12.6V system power.',
@@ -703,7 +703,7 @@ function gpuVcoreShort() {
     'builtin-gpu-vcore-short',
     {
       title: 'GPU Desktop: 12V PCIe High-Side MOSFET Short',
-      author: 'DEADBOARD Hardware Lab',
+      author: 'OpenBreadboard Hardware Lab',
       difficulty: 4,
       description:
         'GeForce RTX graphics card trips ATX power supply immediately on boot (SCP shutdown). Resistance on the 8-pin 12V PCIe connector is 0.05 Ω to ground. Use Bench OCP or voltage injection to detect the shorted DrMOS power stage Q1 under the Thermal camera, wick the short, replace the fuse, and restore GPU rail operation.',
@@ -786,7 +786,7 @@ function phoneRecovery() {
     'builtin-phone-recovery',
     {
       title: 'Smartphone Data Recovery: Corroded VDD_MAIN',
-      author: 'DEADBOARD Mobile Forensics',
+      author: 'OpenBreadboard Mobile Forensics',
       difficulty: 3,
       description:
         'A water-damaged smartphone logic board cannot boot or charge. Family photos and vital records are stored on the encrypted NAND flash. Liquid corrosion severed the main power trace and created a cold joint on battery sense resistor R0500. Restore VDD_MAIN line continuity, reflow the corroded solder joint, and recover client data.',

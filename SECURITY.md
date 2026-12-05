@@ -12,8 +12,8 @@ Please **do not** disclose security vulnerabilities in public GitHub issues befo
 
 Instead, report vulnerabilities through one of these private channels:
 
-- **GitHub Private Vulnerability Reporting:** Open a draft advisory at `https://github.com/merx666/deadboard/security/advisories/new`
-- **Email:** Send details to **t.holtman1@gmail.com** with `[DEADBOARD Security]` in the subject line
+- **GitHub Private Vulnerability Reporting:** Open a draft advisory at `https://github.com/merx666/openbreadboard/security/advisories/new`
+- **Email:** Send details to **t.holtman1@gmail.com** with `[OpenBreadboard Security]` in the subject line
 
 When reporting, please include:
 1. A clear description of the issue and potential impact.
@@ -24,10 +24,10 @@ You can expect an acknowledgment within **72 hours** and regular status updates 
 
 ## Security Architecture & Scope
 
-DEADBOARD runs entirely client-side in the browser (static site built with Vite + TypeScript + WebGPU, with no backend user accounts or server-side database). Its primary attack surface is **parsing and rendering untrusted user-supplied hardware files and community mods**:
+OpenBreadboard runs entirely client-side in the browser (static site built with Vite + TypeScript + WebGPU, with no backend user accounts or server-side database). Its primary attack surface is **parsing and rendering untrusted user-supplied hardware files and community mods**:
 
 - **Board & Challenge Importers:** `.kicad_pcb`, `.brd` (OpenBoardView/TopTest), `.pcbfix.json`, and BOM CSV/TSV files (`src/io/`).
-- **Data-Only Community Mods (`deadboard-mod/1`):** Mods never contain executable code (`src/mods/mods.ts`). Only validated manifests (`mod.json`), supported board files, BOM tables, and schematic media (`.pdf`, `.png`, `.jpg`, `.jpeg`, `.webp`, `.svg`) are accepted.
+- **Data-Only Community Mods (`openbreadboard-mod/1`, legacy `deadboard-mod/1`):** Mods never contain executable code (`src/mods/mods.ts`). Only validated manifests (`mod.json`), supported board files, BOM tables, and schematic media (`.pdf`, `.png`, `.jpg`, `.jpeg`, `.webp`, `.svg`) are accepted.
 - **ZIP Archive Defenses (`src/mods/zip.ts`):**
   - Rejects encrypted entries, ZIP64 archives, and path traversal (`cleanPath()` blocks `..`, null bytes, and drive-letter prefixes).
   - Enforces `ZIP_LIMITS` against zip bombs (`4,000` entries max, `256 MiB` unpacked per file, `512 MiB` total unpacked) and cancels decompression immediately if a stream exceeds its declared header size.

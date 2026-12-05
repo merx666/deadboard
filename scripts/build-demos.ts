@@ -45,7 +45,7 @@ const DEMOS: Demo[] = [
     file: 'reform2-motherboard30-pcb/reform2-motherboard30.kicad_pcb',
     license: 'CERN-OHL-S-2.0',
     licenseFile: 'LICENSE',
-    credits: 'MNT Reform 2 motherboard rev 3.0, designed by MNT Research GmbH. Converted and modified (planted faults) for DEADBOARD.',
+    credits: 'MNT Reform 2 motherboard rev 3.0, designed by MNT Research GmbH. Converted and modified (planted faults) for OpenBreadboard.',
     title: 'MNT Reform 2 · dead 3.3 V rail',
     difficulty: 4,
     description:
@@ -79,7 +79,7 @@ const DEMOS: Demo[] = [
     file: 'jetson-nano-baseboard.kicad_pcb',
     license: 'Apache-2.0',
     licenseFile: 'LICENSE',
-    credits: 'Jetson Nano / Xavier NX baseboard, Copyright (c) 2020-2024 Antmicro, Apache-2.0. Converted and modified (planted faults) for DEADBOARD. Jetson is a trademark of NVIDIA; no endorsement implied.',
+    credits: 'Jetson Nano / Xavier NX baseboard, Copyright (c) 2020-2024 Antmicro, Apache-2.0. Converted and modified (planted faults) for OpenBreadboard. Jetson is a trademark of NVIDIA; no endorsement implied.',
     title: 'Antmicro baseboard · no 3.3 V, flaky 5 V',
     difficulty: 3,
     description:
@@ -115,7 +115,7 @@ async function build(d: Demo, srcDir: string) {
   sc.solver = 'spice-power';
   sc.meta = {
     ...sc.meta,
-    title: d.title, author: 'DEADBOARD', difficulty: d.difficulty, description: `${d.description} ${sc.meta.description.match(/Bench supply:[^.]*\(.*?\)\./)?.[0] ?? ''}`.trim(),
+    title: d.title, author: 'OpenBreadboard', difficulty: d.difficulty, description: `${d.description} ${sc.meta.description.match(/Bench supply:[^.]*\(.*?\)\./)?.[0] ?? ''}`.trim(),
     hints: d.hints, credits: d.credits, license: d.license, source: `${d.repo.replace(/\.git$/, '')} @ ${d.commit.slice(0, 7)}`,
   };
   sc.objectives = d.objectives;
@@ -145,7 +145,7 @@ async function main() {
   const args = process.argv.slice(2);
   let src = args.includes('--src') ? args[args.indexOf('--src') + 1] : '';
   if (args.includes('--fetch')) {
-    src = mkdtempSync(join(tmpdir(), 'deadboard-demos-'));
+    src = mkdtempSync(join(tmpdir(), 'openbreadboard-demos-'));
     for (const d of DEMOS) {
       const dir = join(src, d.id);
       execFileSync('git', ['clone', '-q', '--filter=blob:none', '--no-checkout', d.repo, dir], { stdio: 'inherit' });

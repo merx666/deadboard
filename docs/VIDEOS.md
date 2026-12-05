@@ -26,5 +26,5 @@ npm run videos -- --dry                               # run every script and che
 ```
 
 Needs Google Chrome (`CHROME_PATH` to override) and ffmpeg with libx264. Re-render after UI
-changes; scripts live in `scripts/videos/scenes.ts` (captions in the DEADBOARD voice, see
+changes; scripts live in `scripts/videos/scenes.ts` (captions in the OpenBreadboard voice, see
 docs/BRAND.md). The app exposes a small automation API only when opened with `?automation=1`.

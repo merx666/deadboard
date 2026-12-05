@@ -1,7 +1,7 @@
 // Walkthrough scripts for the premade scenes. Each scene has two takes:
 //   approach — how a technician attacks it: symptoms, measurements, where to look (no fix shown)
 //   solution — the repair, ending with the test bench passing (the flag itself is blurred)
-// Captions are short, in the DEADBOARD voice; ``**text**`` is highlighted.
+// Captions are short, in the OpenBreadboard voice; ``**text**`` is highlighted.
 import type { Take } from './director';
 
 export interface Scene { id: string; approach: (t: Take) => Promise<void>; solution: (t: Take) => Promise<void> }
@@ -749,7 +749,7 @@ export const SCENES: Scene[] = [
       const sw = await t.padOnNet('L1', /3V3_SW/);
       await t.focus(sw.x, sw.y, 5, sw.side);
       await t.key('o');
-      await t.highlightPad('L1', ((await t.page.evaluate((r) => (window as unknown as { deadboard: { pads: (ref: string) => { name: string; net: string }[] } }).deadboard.pads(r), 'L1')).find((q) => /3V3_SW/.test(q.net))!.name), 'switch node');
+      await t.highlightPad('L1', ((await t.page.evaluate((r) => (window as unknown as { openbreadboard: { pads: (ref: string) => { name: string; net: string }[] } }).openbreadboard.pads(r), 'L1')).find((q) => /3V3_SW/.test(q.net))!.name), 'switch node');
       await t.clickBoard(sw.x, sw.y, sw.side);
       await t.clear();
       await t.say('Oscilloscope (O) on the 3.3 V converter\'s **switch node**, where its inductor L1 is driven: a **flat line**.', {

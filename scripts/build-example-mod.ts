@@ -19,7 +19,7 @@ import type { Scenario } from '../src/types';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const MOD = join(ROOT, 'examples/mods/starter-kit');
-const FLAG = 'DEAD{n1ght_l1ght_c0ld_j01nt}';
+const FLAG = 'PCB{n1ght_l1ght_c0ld_j01nt}';
 
 export async function buildChallenge(): Promise<Scenario> {
   const sc = importScenarioOrPcb('night-light.kicad_pcb', readFileSync(join(MOD, 'boards/night-light.kicad_pcb'), 'utf8'));
@@ -27,7 +27,7 @@ export async function buildChallenge(): Promise<Scenario> {
   sc.id = 'starter-kit-night-light-repair';
   sc.meta = {
     title: 'Night light · stays dark',
-    author: 'DEADBOARD',
+    author: 'OpenBreadboard',
     difficulty: 1,
     description: 'A customer\'s night light stays dark when the button is pressed. The batteries are new. Find the fault, repair it and run the tests.',
     hints: [

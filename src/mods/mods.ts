@@ -1,4 +1,4 @@
-// DEADBOARD mods: data-only packages of boards (+ BOMs and schematics) that anyone can make.
+// OpenBreadboard mods: data-only packages of boards (+ BOMs and schematics) that anyone can make.
 //
 // A mod is a folder or .zip with a `mod.json` manifest at its root (or in one top-level folder).
 // Mods never contain code: boards go through the same importers and normalizers as a dropped
@@ -8,7 +8,8 @@ import type { Objective, Scenario } from '../types';
 import { applyBom, parseBomCsv } from '../io/bom';
 import { cleanPath, isZip, readZip } from './zip';
 
-export const MOD_FORMAT = 'deadboard-mod/1';
+export const MOD_FORMAT = 'openbreadboard-mod/1';
+const LEGACY_MOD_FORMATS = new Set(['deadboard-mod/1']);
 
 export interface ModBoardSpec {
   /** Unique within the mod; default: the file name without extension. */
@@ -86,7 +87,7 @@ export function parseManifest(text: string): ModManifest {
   try { raw = JSON.parse(text.replace(/^﻿/, '')); } catch (e) { throw new Error(`mod.json is not valid JSON: ${e instanceof Error ? e.message : e}`); }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('mod.json must be a JSON object');
   const errs: string[] = [];
-  if (raw.format !== MOD_FORMAT) errs.push(`"format" must be "${MOD_FORMAT}"`);
+  if (raw.format !== MOD_FORMAT && !LEGACY_MOD_FORMATS.has(String(raw.format))) errs.push(`"format" must be "${MOD_FORMAT}"`);
   const id = str(raw.id, 64) ?? '';
   if (!ID_RE.test(id)) errs.push('"id" must be 2-64 characters: lowercase letters, digits, ".", "-" or "_" (e.g. "jane-audio-boards")');
   const name = str(raw.name, 80);

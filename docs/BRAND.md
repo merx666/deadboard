@@ -1,23 +1,22 @@
-# DEADBOARD — brand basics
+# OpenBreadboard — brand basics
 
-**Name:** DEADBOARD (always one word, all caps in the wordmark; "Deadboard" in running text is fine).
-Repair slang for a board that will not power on, with a nod to `0xDEADBEEF`.
-**Tagline:** *Bring dead boards back.*  **Descriptor:** Board-level repair trainer.
+**Name:** OpenBreadboard (`OPENBREADBOARD` in all-caps lockups; `OpenBreadboard` in UI and running text; `openbreadboard` in package/slugs).
+**Tagline:** *Open PCB design, simulation & repair.*  **Descriptor:** Interactive PCB Studio & Board-Level Repair Trainer.
 
-Audience: a professional core (repair technicians, training centres) with a playful
+Audience: a professional core (hardware engineers, repair technicians, training centres) with a playful
 challenge edge (CTF-style repair puzzles). Credibility first, personality second.
 
 ## Logo
 
 | Asset | File |
 |---|---|
-| Mark (board outline, flatlined trace that spikes back to life, ending in a via) | [`brand/deadboard-mark.svg`](brand/deadboard-mark.svg), in-app: `markSvg()` in `src/ui/logo.ts` |
-| Lockup (mark + wordmark + cursor + tagline, on dark) | [`brand/deadboard-lockup.svg`](brand/deadboard-lockup.svg) |
+| Mark (board outline, trace that spikes to life, ending in a via) | [`brand/openbreadboard-mark.svg`](brand/openbreadboard-mark.svg), in-app: `markSvg()` in `src/ui/logo.ts` |
+| Lockup (mark + wordmark + cursor + tagline, on dark) | [`brand/openbreadboard-lockup.svg`](brand/openbreadboard-lockup.svg) |
 | Favicon / app icon | `public/favicon.svg` |
 
-- The wordmark is JetBrains Mono Bold, tracked +0.14 em, followed by a phosphor-green block cursor
+- The wordmark is JetBrains Mono Bold, followed by an amber-orange block cursor
   (blinks in the app; static in print and when reduced motion is on).
-- Signal green is only for the trace and cursor; the board outline uses the text colour.
+- Signal orange (`#ff6b00`) is the primary brand accent; the board outline uses the text colour.
 - Minimum mark size: 16 px. Keep clear space of half the mark's width around it.
 - Don't recolour the trace, add glows or gradients, or put the mark on a busy background.
 
@@ -25,12 +24,12 @@ challenge edge (CTF-style repair puzzles). Credibility first, personality second
 
 | Token | Value | Use |
 |---|---|---|
-| `--bg` / `--surface` / `-2` / `-3` | `#090c0a` `#0f1311` `#141916` `#1a201c` | green-tinted near-blacks, back to front |
-| `--border` / `--border-strong` | `#222a25` `#2e3832` | 1 px hairlines |
-| `--text` / `--text-2` / `--muted` | `#e3eae5` `#aeb9b1` `#7d8a82` | primary / secondary / tertiary text |
-| `--accent` (phosphor) | `#4be38a` | the one brand accent: active states, primary actions, focus |
-| `--accent-ink` | `#04140a` | text on an accent fill (never white on green) |
-| `--warn` / `--danger` / `--ok` | `#f2b33d` `#ff5f57` `#34c77b` | status |
+| `--bg` / `--surface` / `-2` / `-3` | `#070709` `#121318` `#1a1c24` `#232632` | OLED dark surfaces, back to front |
+| `--border` / `--border-strong` | `#262936` `#3a3f52` | 1 px hairlines |
+| `--text` / `--text-2` / `--muted` | `#f0f2f5` `#a6adbb` `#6c7280` | primary / secondary / tertiary text |
+| `--accent` (`--brand-signal`) | `#ff6b00` | the one brand accent: active states, primary actions, focus |
+| `--accent-ink` | `#ffffff` | text on an accent fill |
+| `--warn` / `--danger` / `--ok` | `#ffaa00` `#ff334b` `#00e676` | status |
 
 Instrument colours keep their bench meaning and are **not** brand colours: probe red, scope
 trace yellow `#f5d547`, supply volts green `#7ee787`, supply amps amber `#ffa657`, thermal ramp.
@@ -60,5 +59,4 @@ Precise like a technician, terse like a terminal, with the occasional dry joke.
 ## Kept for compatibility
 
 The scenario file format id `pcbfix/1`, the `.pcbfix.json` extension, the `pcbfix_*` browser
-storage keys and existing `PCB{…}` flags are unchanged, so shared challenges and saved settings
-keep working. Rename them only together with a migration.
+storage keys, legacy `deadboard-mod/1` manifests, and existing `PCB{…}` / `DEAD{…}` flags keep working.

@@ -1,5 +1,5 @@
 /**
- * Translations for the DEADBOARD landing page (index.html).
+ * Translations for the OpenBreadboard landing page (index.html).
  */
 
 export interface LandingTranslations {
@@ -84,10 +84,10 @@ export const LANDING_PL: LandingTranslations = {
     ctaPrimary: 'Uruchom Studio PCB (Stwórz Własną Płytkę)',
     ctaTutorial: 'Zobacz Gotowe Projekty (ESP32, Pico, Arduino)',
     req: 'Działa w Chrome, Edge 113+, Safari 26+ (WebGPU). Błyskawiczny start bez instalacji.',
-    caption: 'Interaktywny model 3D otwartej płytki drukowanej w LiveBoard: swobodny obrót w 3D, inspekcja ścieżek, padów i elementów SMD/THT przed symulacją.',
+    caption: 'Interaktywny model 3D otwartej płytki drukowanej w OpenBreadboard: swobodny obrót w 3D, inspekcja ścieżek, padów i elementów SMD/THT przed symulacją.',
   },
   bootlog: {
-    note: 'Projekt płytki uruchamiający się w silniku symulacji LiveBoard. Analiza szyn zasilania, prądu rozruchu i stabilności sygnałów w czasie rzeczywistym.',
+    note: 'Projekt płytki uruchamiający się w silniku symulacji OpenBreadboard. Analiza szyn zasilania, prądu rozruchu i stabilności sygnałów w czasie rzeczywistym.',
   },
   bench: {
     eyebrow: '> wirtualne laboratorium pomiarowe',
@@ -142,7 +142,7 @@ export const LANDING_PL: LandingTranslations = {
   boards: {
     eyebrow: '> baza projektów i komponentów',
     title: 'Twórz własne płytki lub badaj otwarte projekty.',
-    lede1: 'LiveBoard to kreator własnych płytek PCB zintegrowany z biblioteką części LCSC / PCBWay oraz importem projektów KiCad (.kicad_pcb) i boardview (.brd). Silnik automatycznie mapuje netlistę, przetwornice i szyny zasilania, a następnie symuluje zachowanie obwodu w SPICE.',
+    lede1: 'OpenBreadboard to kreator własnych płytek PCB zintegrowany z biblioteką części LCSC / PCBWay oraz importem projektów KiCad (.kicad_pcb) i boardview (.brd). Silnik automatycznie mapuje netlistę, przetwornice i szyny zasilania, a następnie symuluje zachowanie obwodu w SPICE.',
     lede2: 'Zaprojektowałeś płytkę? Spakuj projekt, schemat i listę elementów jako modyfikację, którą każdy może zainstalować lub wyeksportuj do fabrykacji.',
     honestEyebrow: '> rzetelna symulacja spice',
     honestTitle: 'Każda wartość ma inżynieryjne źródło.',
@@ -158,7 +158,7 @@ export const LANDING_PL: LandingTranslations = {
     cta: 'Uruchom Studio PCB (Stwórz Własną Płytkę)',
   },
   footer: {
-    subtitle: 'LiveBoard · PulsePCB Studio · Interaktywne Projektowanie i Symulacja PCB ·',
+    subtitle: 'OpenBreadboard · Interaktywne Projektowanie i Symulacja PCB ·',
     openBench: 'Studio PCB',
     makeMod: 'Stwórz modyfikację',
     feedback: 'Zgłoś opinię',
@@ -182,10 +182,10 @@ export const LANDING_EN: LandingTranslations = {
     ctaPrimary: 'Launch PCB Studio (Create Custom Board)',
     ctaTutorial: 'View Pre-built Projects (ESP32, Pico, Arduino)',
     req: 'Runs in Chrome or Edge 113+, Safari 26+ (WebGPU). Instant start, zero install.',
-    caption: 'Interactive 3D PCB model in LiveBoard: free 360° orbit, inspect traces, pads, and SMD/THT footprints with real-time SPICE simulation.',
+    caption: 'Interactive 3D PCB model in OpenBreadboard: free 360° orbit, inspect traces, pads, and SMD/THT footprints with real-time SPICE simulation.',
   },
   bootlog: {
-    note: 'Board design powering up in the LiveBoard SPICE simulation engine. Real-time rail sequencing, inrush current analysis, and signal stability verification.',
+    note: 'Board design powering up in the OpenBreadboard SPICE simulation engine. Real-time rail sequencing, inrush current analysis, and signal stability verification.',
   },
   bench: {
     eyebrow: '> virtual measurement lab',
@@ -240,7 +240,7 @@ export const LANDING_EN: LandingTranslations = {
   boards: {
     eyebrow: '> design library & parts',
     title: 'Build custom boards or inspect open designs.',
-    lede1: 'LiveBoard combines an interactive custom PCB designer with a rich LCSC / PCBWay parts catalog, plus KiCad (.kicad_pcb) and boardview (.brd) imports. The engine automatically extracts netlists, switching regulators, and power rails for full SPICE simulation.',
+    lede1: 'OpenBreadboard combines an interactive custom PCB designer with a rich LCSC / PCBWay parts catalog, plus KiCad (.kicad_pcb) and boardview (.brd) imports. The engine automatically extracts netlists, switching regulators, and power rails for full SPICE simulation.',
     lede2: 'Designed a new board? Package the layout, schematic, and BOM as a shareable mod or export for fabrication.',
     honestEyebrow: '> honest spice simulation',
     honestTitle: 'Every parameter is grounded in engineering.',
@@ -256,7 +256,7 @@ export const LANDING_EN: LandingTranslations = {
     cta: 'Launch PCB Studio (Create Custom Board)',
   },
   footer: {
-    subtitle: 'LiveBoard · PulsePCB Studio · Interactive PCB Design & Real-Time Simulation ·',
+    subtitle: 'OpenBreadboard · Interactive PCB Design & Real-Time Simulation ·',
     openBench: 'PCB Studio',
     makeMod: 'Make a Mod',
     feedback: 'Feedback',

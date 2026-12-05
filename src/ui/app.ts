@@ -225,7 +225,7 @@ export class PcbApp {
   private inspectPanel: InspectPanelController | null = null;
   private missionPanel: MissionPanelController | null = null;
   private studioPanel: StudioPanelController | null = null;
-  /** Ids of the boards that ship with LiveBoard (built-ins + demos): an author's copy needs its own id. */
+  /** Ids of the boards that ship with OpenBreadboard (built-ins + demos): an author's copy needs its own id. */
   private bundledIds = new Set<string>();
   /** Mod boards in the list (stub before first open, full scenario after) → their mod. */
   private modBoards = new Map<Scenario, ModBoard>();
@@ -412,11 +412,11 @@ export class PcbApp {
   private webGpuHelp(): string {
     const ua = navigator.userAgent;
     const ff = /Firefox\/(\d+)/.exec(ua);
-    const general = 'LiveBoard renders the bench with WebGPU: use Chrome or Edge 113+, Safari 26+, or Firefox 141+ (Windows) / 145+ (Mac with Apple silicon).';
+    const general = 'OpenBreadboard renders the bench with WebGPU: use Chrome or Edge 113+, Safari 26+, or Firefox 141+ (Windows) / 145+ (Mac with Apple silicon).';
     // desktop build: the browser is built in, so only the GPU driver can be the problem
     if (/Electron\//.test(ua)) {
-      if (/Linux/.test(ua)) return 'The desktop app renders with WebGPU on Vulkan. Install or update the Vulkan driver for your graphics card (vulkaninfo should list it), then restart LiveBoard.';
-      return 'The desktop app renders with WebGPU, which needs a graphics card and driver that support DirectX 12 (Windows) or Metal (macOS). Update the graphics driver and restart LiveBoard.';
+      if (/Linux/.test(ua)) return 'The desktop app renders with WebGPU on Vulkan. Install or update the Vulkan driver for your graphics card (vulkaninfo should list it), then restart OpenBreadboard.';
+      return 'The desktop app renders with WebGPU, which needs a graphics card and driver that support DirectX 12 (Windows) or Metal (macOS). Update the graphics driver and restart OpenBreadboard.';
     }
     // phones and tablets
     if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
@@ -424,7 +424,7 @@ export class PcbApp {
     }
     if (/Android/.test(ua)) {
       return ff
-        ? 'Firefox for Android has no WebGPU yet: open LiveBoard in Chrome instead.'
+        ? 'Firefox for Android has no WebGPU yet: open OpenBreadboard in Chrome instead.'
         : 'On Android, WebGPU needs Chrome 121 or later on Android 12+ with a supported GPU (most Qualcomm Adreno and ARM Mali phones). Update Chrome from the Play Store and try again.';
     }
     // Chromium on Linux still enables WebGPU only for some GPU / driver combinations
@@ -926,8 +926,10 @@ export class PcbApp {
         return { x: r.left + ((cx / cw + 1) / 2) * r.width, y: r.top + ((1 - cy / cw) / 2) * r.height };
       },
     };
-    (window as unknown as { deadboard: unknown; liveboard: unknown }).deadboard = api;
-    (window as unknown as { deadboard: unknown; liveboard: unknown }).liveboard = api;
+    const w = window as unknown as { openbreadboard: unknown; deadboard: unknown; liveboard: unknown };
+    w.openbreadboard = api;
+    w.deadboard = api;
+    w.liveboard = api;
   }
 
   /** Demo boards listed in demos/index.json: shown in the list, fetched when opened. */
@@ -943,7 +945,7 @@ export class PcbApp {
         objectives: [],
         meta: {
           title: isPl ? m.titlePl : m.titleEn,
-          author: 'DEADBOARD Studio',
+          author: 'OpenBreadboard Studio',
           difficulty: m.difficulty,
           description: isPl ? m.descPl : m.descEn,
           hints: [],
@@ -963,7 +965,7 @@ export class PcbApp {
       for (const d of list) {
         const stub: Scenario = {
           format: 'pcbfix/1', id: d.id, solver: 'spice-power', objectives: [],
-          meta: { title: d.title, author: 'DEADBOARD', difficulty: d.difficulty, description: d.description, hints: [], credits: d.credits, license: d.license, source: d.source },
+          meta: { title: d.title, author: 'OpenBreadboard', difficulty: d.difficulty, description: d.description, hints: [], credits: d.credits, license: d.license, source: d.source },
           board: new Builder(10, 10).b,
         };
         this.demoUrls.set(stub, `./demos/${d.file}`);
@@ -1126,7 +1128,7 @@ export class PcbApp {
     this.powerOn = true;
     this.boot.powerOff(); // a new board powers up from scratch
     this.ticketSummaryCache = null;
-    if (typeof localStorage !== 'undefined' && localStorage.getItem('deadboard_workshop_profile')) {
+    if (typeof localStorage !== 'undefined' && (localStorage.getItem('openbreadboard_workshop_profile') || localStorage.getItem('deadboard_workshop_profile'))) {
       void this.refreshTicketSummary(sc.id);
     }
     if (sc.solver && sc.solver !== this.solver) {
@@ -1681,7 +1683,7 @@ export class PcbApp {
     const nl = boardToCircuit(this.board, conn, {
       title,
       infer: this.activeScenario.meta.author === 'Boardview (.brd)',
-      comments: [`Exported from LiveBoard scenario "${title}" with its current faults and repairs.`],
+      comments: [`Exported from OpenBreadboard scenario "${title}" with its current faults and repairs.`],
     });
     const blob = new Blob([writeSpice(nl.circuit)], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -1884,7 +1886,7 @@ export class PcbApp {
       this.buildDom();
       this.bindEvents();
       this.renderUI();
-      if (this.ticketSummaryCache || (typeof localStorage !== 'undefined' && localStorage.getItem('deadboard_workshop_profile'))) {
+      if (this.ticketSummaryCache || (typeof localStorage !== 'undefined' && (localStorage.getItem('openbreadboard_workshop_profile') || localStorage.getItem('deadboard_workshop_profile')))) {
         void this.refreshTicketSummary(this.activeScenario.id);
       }
     });
@@ -3930,7 +3932,7 @@ export class PcbApp {
 
 
 
-  /** LiveBoard Studio (board creator + supplier catalog) is a heavyweight module: only load it when opened. */
+  /** OpenBreadboard Studio (board creator + supplier catalog) is a heavyweight module: only load it when opened. */
   private async openBoardCreator(): Promise<void> {
     const { BoardCreatorModal } = await import('./boardCreator');
     new BoardCreatorModal({

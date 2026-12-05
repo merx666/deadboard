@@ -1,6 +1,6 @@
 // Headless-Chrome smoke test of the BUILT app (run `npm run build` first, then `npm run smoke`).
 // Proves on the real render path what unit tests cannot: the bench boots on WebGPU, and the
-// heavy modules that are lazy-loaded from app.ts (LiveBoard Studio, supplier catalog, importers)
+// heavy modules that are lazy-loaded from app.ts (OpenBreadboard Studio, supplier catalog, importers)
 // actually resolve over the network and render after the split into separate chunks.
 // Not part of `npm test`: it needs the built dist/ and a Chrome binary (CHROME_PATH overrides).
 import { preview } from 'vite';
@@ -37,7 +37,7 @@ async function main(): Promise<void> {
     assert(lazyLeak.length === 0, `lazy chunks fetched at boot: ${lazyLeak.join(', ')}`);
     console.log(`boot ok: ${[...bootChunks].join(', ')}`);
 
-    // 2. LiveBoard Studio opens via ?action=new-board — the lazy chunk must load and render.
+    // 2. OpenBreadboard Studio opens via ?action=new-board — the lazy chunk must load and render.
     await page.goto(`${BASE}/app.html?action=new-board`);
     await page.waitForSelector('#board-creator-modal', { timeout: 15000 });
     const creator = page.locator('#board-creator-modal');

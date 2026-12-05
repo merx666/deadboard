@@ -6,7 +6,7 @@
 ---
 
 ## 📌 1. Project Identity & Stack
-- **Project Name:** `breadboard`
+- **Project Name:** `openbreadboard`
 - **Identified Stack:** **TypeScript**
 - **Recent Git Activity:**
 ```text

@@ -1,5 +1,5 @@
 name: Suggestion
-description: An idea that would make DEADBOARD better
+description: An idea that would make OpenBreadboard better
 labels: [enhancement]
 body:
   - type: textarea

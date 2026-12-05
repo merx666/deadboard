@@ -1,4 +1,4 @@
-// LiveBoard Studio: Interactive Custom Board Builder & Supplier Parts Catalog (PCBWay / LCSC / DigiKey)
+// OpenBreadboard Studio: Interactive Custom Board Builder & Supplier Parts Catalog (PCBWay / LCSC / DigiKey)
 import { searchSupplierParts, SUPPLIER_PARTS, type ComponentPart } from '../parts/catalog';
 import { BOARD_PRESETS } from '../boards/presets';
 import { Builder } from '../scenarios/builder';
@@ -1163,8 +1163,8 @@ export function buildCustomScenario(opts: BuildCustomScenarioOptions): Scenario 
   if (presetId === 'custom-blank') {
     const b = new Builder(width, height);
     b.b.color = color;
-    b.text([width / 2, 4], 'LIVEBOARD CUSTOM PROTOTYPE', 1.8);
-    b.text([width / 2, height - 4], `LIVEBOARD STUDIO · ${width}x${height}mm`, 1.2);
+    b.text([width / 2, 4], 'OPENBREADBOARD CUSTOM PROTOTYPE', 1.8);
+    b.text([width / 2, height - 4], `OPENBREADBOARD STUDIO · ${width}x${height}mm`, 1.2);
 
     const createdComps: Component[] = [];
     for (const comp of placedComponents) {
@@ -1182,9 +1182,9 @@ export function buildCustomScenario(opts: BuildCustomScenarioOptions): Scenario 
       id: `custom-board-${Date.now().toString(36)}`,
       meta: {
         title: `Custom Board (${width}x${height}mm)`,
-        author: 'LiveBoard Maker',
+        author: 'OpenBreadboard Maker',
         difficulty: 1,
-        description: 'Własny projekt płytki PCB przygotowany w warsztacie LiveBoard Studio.',
+        description: 'Własny projekt płytki PCB przygotowany w warsztacie OpenBreadboard Studio.',
         hints: ['Użyj narzędzi lutownicy, multimetru i oscyloskopu do testowania obwodu.'],
         license: 'CC0-1.0',
       },
@@ -2283,7 +2283,7 @@ export class BoardCreatorModal {
                 ${isPl ? 'Zamówienie Prototypu PCB & Montażu SMT' : 'Order PCB Prototype & SMT Assembly'}
               </h3>
               <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
-                LiveBoard Pro · ${isPl ? 'Zintegrowana wycena fabrykacji PCBWay & JLCPCB' : 'Integrated PCBWay & JLCPCB Prototype Quotation'}
+                OpenBreadboard Pro · ${isPl ? 'Zintegrowana wycena fabrykacji PCBWay & JLCPCB' : 'Integrated PCBWay & JLCPCB Prototype Quotation'}
               </div>
             </div>
           </div>
@@ -2420,7 +2420,7 @@ export class BoardCreatorModal {
     const cplCsv = generateCplCsv(this.placedComponents);
     const enc = new TextEncoder();
 
-    const readme = `LiveBoard Studio - PCB Production Package
+    const readme = `OpenBreadboard Studio - PCB Production Package
 Project: ${sc.meta.title}
 Board Dimensions: ${this.customWidth} x ${this.customHeight} mm
 Layers: 2
@@ -2474,7 +2474,7 @@ Ready for upload to PCBWay or JLCPCB.
             <div style="color: var(--accent);">${icon('grid', 20)}</div>
             <div>
               <h2 id="creator-title" style="margin: 0; font-size: 17px; font-weight: 700;">
-                ${isPl ? 'LiveBoard Studio · Kreator Płytek PCB & Baza Komponentów' : 'LiveBoard Studio · Custom PCB Creator & Parts Database'}
+                ${isPl ? 'OpenBreadboard Studio · Kreator Płytek PCB & Baza Komponentów' : 'OpenBreadboard Studio · Custom PCB Creator & Parts Database'}
               </h2>
               <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">
                 ${isPl ? 'Projektuj obwody, rozmieszczaj części na laminacie, sprawdzaj kolizje DFM, wyceniaj produkcję i eksportuj' : 'Design circuits, place parts interactively on PCB, check DFM collisions, estimate cost, and export'}
@@ -2679,7 +2679,7 @@ Ready for upload to PCBWay or JLCPCB.
           </div>
         </div>
 
-        <!-- 4. PCB Production & Cost Estimator Box (LiveBoard Pro) -->
+        <!-- 4. PCB Production & Cost Estimator Box (OpenBreadboard Pro) -->
         <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(6, 78, 59, 0.12) 100%); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;">
           <div class="row" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div class="row" style="gap: 10px; align-items: center;">
@@ -2772,7 +2772,7 @@ Ready for upload to PCBWay or JLCPCB.
         <circle cx="${this.customWidth - 3.5}" cy="${this.customHeight - 3.5}" r="1.0" fill="#070709" />
 
         <!-- Silkscreen Branding Title -->
-        <text id="svg-board-title" x="${this.customWidth / 2}" y="3.8" text-anchor="middle" font-size="1.8" fill="#e0e0e0" font-family="monospace" font-weight="bold">LIVEBOARD · CUSTOM PCB</text>
+        <text id="svg-board-title" x="${this.customWidth / 2}" y="3.8" text-anchor="middle" font-size="1.8" fill="#e0e0e0" font-family="monospace" font-weight="bold">OPENBREADBOARD · CUSTOM PCB</text>
 
         <!-- Dynamic Airwires (Ratsnest) Layer -->
         <g id="svg-airwires-layer">

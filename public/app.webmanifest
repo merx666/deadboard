@@ -1,7 +1,7 @@
 {
-  "name": "DEADBOARD — board-level repair trainer",
-  "short_name": "DEADBOARD",
-  "description": "Diagnose and repair simulated circuit boards on a realistic bench.",
+  "name": "OpenBreadboard — Interactive PCB Studio & Repair Trainer",
+  "short_name": "OpenBreadboard",
+  "description": "Design, simulate, diagnose, and repair circuit boards on a realistic bench in your browser.",
   "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",

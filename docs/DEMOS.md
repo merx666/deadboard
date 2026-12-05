@@ -1,6 +1,6 @@
 # Open-hardware demo boards
 
-DEADBOARD ships two real, open-source boards as repair challenges. They live in
+OpenBreadboard ships two real, open-source boards as repair challenges. They live in
 `public/demos/` (served as `demos/`), are listed in `demos/index.json`, and are fetched only
 when a player opens them. Attribution and licence are shown in the Overview tab and in
 `public/demos/NOTICE.txt`; full licence texts are in `public/demos/licenses/`.
@@ -27,7 +27,7 @@ fails, and that the intended repair passes and unlocks the flag — a demo canno
 - **Apache-2.0** (Antmicro): keep the licence and copyright notice; state the changes (NOTICE.txt does).
 - **CERN-OHL-S-2.0** (MNT): the modified design (the demo JSON) stays under CERN-OHL-S-2.0 and its
   source must be available — the JSON itself, the build script and the pinned upstream design.
-  This covers the board data, not DEADBOARD's own code.
+  This covers the board data, not OpenBreadboard's own code.
 - Use board and project names descriptively, without implying endorsement ("Jetson" is NVIDIA's mark).
 
 ## Adding a board

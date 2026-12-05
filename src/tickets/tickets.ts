@@ -513,7 +513,8 @@ export const SERVICE_TICKETS: ServiceTicket[] = [
   },
 ];
 
-const WORKSHOP_STORAGE_KEY = 'deadboard_workshop_profile';
+const WORKSHOP_STORAGE_KEY = 'openbreadboard_workshop_profile';
+const LEGACY_WORKSHOP_STORAGE_KEY = 'deadboard_workshop_profile';
 let memProfile: WorkshopProfile | null = null;
 
 export function resetWorkshopProfileForTest(): void {
@@ -521,6 +522,7 @@ export function resetWorkshopProfileForTest(): void {
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(WORKSHOP_STORAGE_KEY);
+      localStorage.removeItem(LEGACY_WORKSHOP_STORAGE_KEY);
     }
   } catch {
     // Ignore storage issues
@@ -529,7 +531,10 @@ export function resetWorkshopProfileForTest(): void {
 
 export function getWorkshopProfile(): WorkshopProfile {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(WORKSHOP_STORAGE_KEY) : null;
+    const raw =
+      typeof localStorage !== 'undefined'
+        ? (localStorage.getItem(WORKSHOP_STORAGE_KEY) ?? localStorage.getItem(LEGACY_WORKSHOP_STORAGE_KEY))
+        : null;
     if (raw) {
       const parsed = JSON.parse(raw);
       if (typeof parsed === 'object' && parsed !== null) {

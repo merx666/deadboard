@@ -192,7 +192,7 @@ export const STAGE_INIT = (slow: number, frame: typeof FRAME) => {
       q('.b').animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: d(600), easing: ease, fill: 'forwards' });
       q('.t').animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: d(600), delay: d(250), easing: ease, fill: 'forwards' });
       q('.v').animate([{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1)' }], { duration: d(300), delay: d(780), easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'forwards' });
-      const name = 'DEADBOARD';
+      const name = 'OPENBREADBOARD';
       for (let i = 0; i <= name.length; i++) setTimeout(() => { q('.wm').textContent = name.slice(0, i); }, d(500 + i * 55));
       q('.tag').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: d(500), delay: d(1150), easing: ease, fill: 'forwards' });
       q('.cur').animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0, offset: .51 }, { opacity: 0 }], { duration: d(1000), iterations: Infinity });

@@ -19,7 +19,7 @@ export type Side = 'F' | 'B';
 export interface Cue { start: number; end: number; text: string }
 
 declare global {
-  interface DeadboardAutomation {
+  interface OpenBreadboardAutomation {
     ready: () => boolean;
     scenario: () => string;
     open: (id: string) => Promise<boolean>;
@@ -62,7 +62,8 @@ declare global {
   }
 
   interface Window {
-    deadboard?: DeadboardAutomation;
+    openbreadboard?: OpenBreadboardAutomation;
+    deadboard?: OpenBreadboardAutomation;
     __dir?: DirectorOverlay;
     __pr?: StagePromo;
   }
@@ -247,7 +248,7 @@ export class Take {
 
   /** Board point (mm) on a side → screen, via the app's automation hook. */
   async screenOf(x: number, y: number, side?: Side) {
-    return this.page.evaluate(([a, b, s]) => window.deadboard!.toScreen(a, b, s ?? undefined), [x, y, side ?? null] as const);
+    return this.page.evaluate(([a, b, s]) => window.openbreadboard!.toScreen(a, b, s ?? undefined), [x, y, side ?? null] as const);
   }
 
   async clickBoard(x: number, y: number, side?: Side, opts: { button?: 'left' | 'right' } = {}) {
@@ -262,20 +263,20 @@ export class Take {
   }
 
   async pad(ref: string, name: string): Promise<{ x: number; y: number; side: Side }> {
-    const p = await this.page.evaluate(([r, n]) => window.deadboard!.pad(r, n), [ref, name]);
+    const p = await this.page.evaluate(([r, n]) => window.openbreadboard!.pad(r, n), [ref, name]);
     if (!p) throw new Error(`no pad ${ref}.${name}`);
     return p;
   }
 
   async part(ref: string): Promise<{ x: number; y: number; side: Side }> {
-    const p = await this.page.evaluate((r) => window.deadboard!.part(r), ref);
+    const p = await this.page.evaluate((r) => window.openbreadboard!.part(r), ref);
     if (!p) throw new Error(`no part ${ref}`);
     return p;
   }
 
   /** Pad of `ref` whose net name matches. */
   async padOnNet(ref: string, re: RegExp) {
-    const pads = await this.page.evaluate((r) => window.deadboard!.pads(r), ref);
+    const pads = await this.page.evaluate((r) => window.openbreadboard!.pads(r), ref);
     const p = pads.find((q) => re.test(q.net));
     if (!p) throw new Error(`${ref}: no pad on ${re}`);
     return this.pad(ref, p.name);
@@ -309,14 +310,14 @@ export class Take {
 
   async focus(x: number, y: number, halfH = 10, side?: Side) {
     await this.clear();
-    await this.page.evaluate(([a, b, h, s]) => window.deadboard!.focus(a, b, h, s ?? undefined), [x, y, halfH, side ?? null] as const);
+    await this.page.evaluate(([a, b, h, s]) => window.openbreadboard!.focus(a, b, h, s ?? undefined), [x, y, halfH, side ?? null] as const);
     await this.wait(700);
   }
 
   /** Centres the camera on a part, keeping the side currently viewed. */
   async focusPart(ref: string, halfH = 8) { const p = await this.part(ref); await this.focus(p.x, p.y, halfH); }
-  async fit() { await this.clear(); await this.page.evaluate(() => window.deadboard!.fit()); await this.wait(500); }
-  side(): Promise<Side> { return this.page.evaluate(() => window.deadboard!.side() as Side); }
+  async fit() { await this.clear(); await this.page.evaluate(() => window.openbreadboard!.fit()); await this.wait(500); }
+  side(): Promise<Side> { return this.page.evaluate(() => window.openbreadboard!.side() as Side); }
   async flipTo(side: Side) { if ((await this.side()) !== side) { await this.clear(); await this.key('f'); await this.wait(900); } }
 
   async benchSelect(selector: string, value: string) {
@@ -345,7 +346,7 @@ const vttTime = (s: number) => {
 
 export class Director {
   private browser!: Browser;
-  private tmp = mkdtempSync(join(tmpdir(), 'deadboard-video-'));
+  private tmp = mkdtempSync(join(tmpdir(), 'openbreadboard-video-'));
 
   constructor(private baseUrl: string, private outDir: string, private dry = false) {}
 
@@ -360,11 +361,11 @@ export class Director {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto(`${this.baseUrl}/app.html?automation=1`);
-    await page.waitForFunction(() => window.deadboard?.ready());
-    if (!(await page.evaluate((id) => window.deadboard!.open(id), scenarioId))) throw new Error(`unknown scenario ${scenarioId}`);
+    await page.waitForFunction(() => window.openbreadboard?.ready());
+    if (!(await page.evaluate((id) => window.openbreadboard!.open(id), scenarioId))) throw new Error(`unknown scenario ${scenarioId}`);
     // close the beginner tutorial so the board is unobstructed
     await page.locator('#tut-close').click({ timeout: 1500 }).catch(() => {});
-    await page.evaluate(() => window.deadboard!.fit());
+    await page.evaluate(() => window.openbreadboard!.fit());
     await page.waitForTimeout(1200);
 
     // frame capture loop

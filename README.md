@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="docs/brand/deadboard-lockup.svg" alt="DEADBOARD — bring dead boards back" width="520">
+  <img src="docs/brand/openbreadboard-lockup.svg" alt="OpenBreadboard — open PCB design, simulation and repair" width="520">
 </p>
 
 <p align="center">
-  <b>Trenażer naprawy elektroniki na poziomie komponentów · Board-level repair trainer.</b><br>
-  Diagnozuj i naprawiaj symulowane płytki drukowane na realistycznym stole warsztatowym w przeglądarce.
+  <b>Interaktywne studio projektowania, symulacji i naprawy elektroniki PCB · Open-source PCB studio &amp; board-level repair trainer.</b><br>
+  Projektuj własne płytki, symuluj obwody w SPICE i diagnozuj usterki na realistycznym stole warsztatowym w przeglądarce.
 </p>
 
 <p align="center">
-  <img src="docs/media/deadboard-showcase.gif" alt="Diagnoza zwarcia linii 3.3 V na płycie MNT Reform 2, lokalizacja kamerą termowizyjną i wymiana kondensatora" width="880">
+  <img src="docs/media/openbreadboard-showcase.gif" alt="Diagnoza zwarcia linii 3.3 V na płycie MNT Reform 2, lokalizacja kamerą termowizyjną i wymiana kondensatora" width="880">
 </p>
 
 <p align="center">
-  <b><a href="./app.html">▶ Uruchom warsztat w przeglądarce</a></b> ·
-  <a href="https://github.com/merx666/deadboard">Repozytorium GitHub</a> ·
+  <b><a href="https://openbreadboard.online/app.html">▶ Uruchom warsztat online (openbreadboard.online)</a></b> ·
+  <a href="https://github.com/merx666/openbreadboard">Repozytorium GitHub</a> ·
   <a href="./rea-analysis/REA_ANALYSIS_REPORT.md">Raport Inżynierii Wstecznej REA</a>
 </p>
 
@@ -21,7 +21,7 @@
 
 ## 🇵🇱 O Projekcie (Polski — domyślny)
 
-**DEADBOARD** kładzie uszkodzoną płytkę drukowaną na Twoim stole warsztatowym i oddaje w Twoje ręce pełen zestaw przyrządów pomiarowych technika elektronika. 
+**OpenBreadboard** kładzie płytkę drukowaną na Twoim stole warsztatowym i oddaje w Twoje ręce pełen zestaw narzędzi projektowych i pomiarowych technika elektronika. 
 Mierzysz, analizujesz schemat ideowy, wykonujesz rework i weryfikujesz naprawę. Obwód jest rozwiązywany przez rzeczywisty silnik symulacji typu **SPICE / MNA**, więc mierniki wskazują prawdziwe stany fizyczne obwodu, a nie z góry oskryptowane odpowiedzi.
 
 ### 🛠️ Główne Funkcje i Przyrządy
@@ -52,7 +52,7 @@ Mierzysz, analizujesz schemat ideowy, wykonujesz rework i weryfikujesz naprawę.
 
 ## 🇬🇧 English Overview
 
-DEADBOARD puts a broken circuit board on your bench and gives you the exact tools an electronics repair technician uses.
+OpenBreadboard puts a broken or custom circuit board on your bench and gives you the exact tools an electronics engineer and repair technician uses.
 The circuit runs on a SPICE-style simulator in a WebWorker, so meters reflect true electronic physics and Kirchhoff's laws.
 
 - **Real bench instruments**: 6000-count DMM with audible piezo continuity buzzer (< 30 Ω), bench supply with OCP current limit & voltage injection, oscilloscope (Roll & Auto), thermal camera, freeze spray, isopropyl alcohol, and rosin flux method.
@@ -65,7 +65,7 @@ The circuit runs on a SPICE-style simulator in a WebWorker, so meters reflect tr
 
 ## 🏛️ Architektura Systemu / System Architecture
 
-> Schemat architektury zaprojektowany zgodnie ze standardem edytorialnym **[diagram-design](https://github.com/cathrynlavery/diagram-design)** — minimalistyczna struktura, 1px hairline borders, czytelny podział subgrafów i zdyscyplinowany akcent LiveBoard (`#ff6b00`).
+> Schemat architektury zaprojektowany zgodnie ze standardem edytorialnym **[diagram-design](https://github.com/cathrynlavery/diagram-design)** — minimalistyczna struktura, 1px hairline borders, czytelny podział subgrafów i zdyscyplinowany akcent OpenBreadboard (`#ff6b00`).
 
 ```mermaid
 flowchart TD
@@ -193,4 +193,4 @@ Szczegółowy raport analizy statycznej, dekompozycji pakietu WebGPU i solvera S
 
 ## 📜 Licencja / Licence
 
-DEADBOARD jest udostępniany na licencji [Apache License 2.0](LICENSE). Płytki demonstracyjne w `public/demos/` zachowują licencje swoich projektów źródłowych (CERN-OHL-S-2.0 oraz Apache-2.0); zobacz [NOTICE](NOTICE) i [public/demos/NOTICE.txt](public/demos/NOTICE.txt).
+OpenBreadboard jest udostępniany na licencji [Apache License 2.0](LICENSE). Płytki demonstracyjne w `public/demos/` zachowują licencje swoich projektów źródłowych (CERN-OHL-S-2.0 oraz Apache-2.0); zobacz [NOTICE](NOTICE) i [public/demos/NOTICE.txt](public/demos/NOTICE.txt).

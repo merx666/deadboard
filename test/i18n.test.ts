@@ -1,4 +1,4 @@
-// Unit tests for DEADBOARD i18n localization and enhancements
+// Unit tests for OpenBreadboard i18n localization and enhancements
 import { getLang, setLang, t, translateScenario, DICT_PL, DICT_EN } from '../src/i18n';
 
 function assert(c: unknown, m: string): asserts c {
@@ -14,7 +14,8 @@ assert(t().nav.bench === 'Warsztat', 't() helper resolves nav.bench in Polish');
 const pl = DICT_PL;
 const en = DICT_EN;
 
-assert(pl.brand.name === 'LiveBoard' || pl.brand.name === 'DEADBOARD', 'Brand name must be LiveBoard');
+assert(pl.brand.name === 'OpenBreadboard', 'Polish brand name must be OpenBreadboard');
+assert(en.brand.name === 'OpenBreadboard', 'English brand name must be OpenBreadboard');
 assert(pl.nav.bench === 'Warsztat', 'Polish nav bench translation');
 assert(en.nav.bench === 'Bench', 'English nav bench translation');
 assert(pl.nav.runTests === 'Uruchom testy', 'Polish run tests button');

@@ -8,11 +8,12 @@ import { loadMod, zipSource, type LoadedMod, type ModSource } from './mods';
 export interface DesktopBridge {
   openModsFolder(): Promise<string>;
 }
-export const desktop = (globalThis as { deadboardDesktop?: DesktopBridge }).deadboardDesktop;
+const g = globalThis as { openbreadboardDesktop?: DesktopBridge; deadboardDesktop?: DesktopBridge };
+export const desktop = g.openbreadboardDesktop ?? g.deadboardDesktop;
 
 // ---------------- installed (IndexedDB) ----------------
 
-const DB = 'deadboard-mods';
+const DB = 'openbreadboard-mods';
 const STORE = 'packages';
 interface StoredMod { id: string; file: string; bytes: Uint8Array; installed: number }
 

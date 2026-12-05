@@ -1,6 +1,6 @@
-// DEADBOARD mark: a board outline (chamfered corner) whose trace flatlines, then spikes back
-// to life and ends in a via — "bring dead boards back". One source for the header, favicon
-// and brand files; colours come from CSS (currentColor + --brand-signal) unless given.
+// OpenBreadboard mark: a board outline (chamfered corner) whose trace flatlines, then spikes back
+// to life and ends in a via. One source for the header, favicon and brand files;
+// colours come from CSS (currentColor + --brand-signal) unless given.
 
 const BOARD = 'M7 4h15l6 6v15a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z';
 const TRACE = 'M4 17h7l2.5-7 3 13 2.5-8h4';
@@ -17,8 +17,8 @@ export function markSvg(size = 20, colors: { board?: string; signal?: string; fi
 }
 
 export const BRAND = {
-  name: 'LiveBoard',
-  tagline: 'PulsePCB Studio — Interaktywne Projektowanie i Symulacja Własnych Płytek PCB',
-  descriptor: 'LiveBoard (PulsePCB Studio) — Interactive PCB Design & Real-Time Simulation',
-  site: 'https://merx666.github.io/deadboard/',
+  name: 'OpenBreadboard',
+  tagline: 'Interaktywne Projektowanie i Symulacja Płytek PCB',
+  descriptor: 'OpenBreadboard — Interactive PCB Design, SPICE Simulation & Repair Studio',
+  site: 'https://openbreadboard.online/',
 } as const;

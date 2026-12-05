@@ -8,7 +8,7 @@
 // variables → Actions → Variables). Unset, the form only offers the GitHub route.
 import { icon } from './icons';
 
-export const REPO_URL = 'https://github.com/merx666/deadboard';
+export const REPO_URL = 'https://github.com/merx666/openbreadboard';
 const TO = ((import.meta.env?.VITE_FEEDBACK_TO as string | undefined) ?? '').trim();
 export const feedbackConfigured = TO.length > 0;
 
@@ -51,7 +51,7 @@ export async function sendFeedback(m: FeedbackMessage): Promise<void> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      _subject: `[DEADBOARD] ${label}: ${firstLine}`,
+      _subject: `[OpenBreadboard] ${label}: ${firstLine}`,
       _template: 'box',
       _captcha: 'false',
       ...(m.contact.includes('@') && { _replyto: m.contact.trim() }),
@@ -127,7 +127,7 @@ export function mountFeedbackForm(host: HTMLElement, context: () => FeedbackCont
     for (const b of host.querySelectorAll<HTMLButtonElement>('.fb-kind button')) {
       b.classList.toggle('on', b.dataset.kind === draft.kind);
     }
-    $('.fb-msg-label')!.textContent = draft.kind === 'bug' ? 'What went wrong? What did you do just before?' : 'What would make DEADBOARD better?';
+    $('.fb-msg-label')!.textContent = draft.kind === 'bug' ? 'What went wrong? What did you do just before?' : 'What would make OpenBreadboard better?';
     msg.placeholder = draft.kind === 'bug'
       ? 'e.g. On Bridge Troll, flipped to the bottom in 3D: the solder blob between D2\'s legs is not visible.'
       : 'e.g. Split the board into squares for IPA, so each square dries at its own temperature.';

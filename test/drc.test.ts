@@ -1,4 +1,4 @@
-// Unit tests for Design Rule Check (DRC) engine in Deadboard PCB Studio
+// Unit tests for Design Rule Check (DRC) engine in OpenBreadboard PCB Studio
 import { checkDrc, buildCustomScenario, type PlacedComponent, type DrcResult } from '../src/ui/boardCreator';
 import type { Board, Component, ComponentKind, Trace } from '../src/types';
 
@@ -8,7 +8,7 @@ function assert(condition: unknown, message: string): asserts condition {
   }
 }
 
-console.log('Running Deadboard DRC (Design Rule Check) test suite...');
+console.log('Running OpenBreadboard DRC (Design Rule Check) test suite...');
 
 // Helper to create a minimal valid Board adhering to Board interface
 function createTestBoard(
@@ -471,4 +471,4 @@ function createComp(opts: {
   assert(multiRes.errors.length >= 3, `Expected at least 3 errors (collision, edge, power/gnd), got ${multiRes.errors.length}`);
 }
 
-console.log('Deadboard DRC test suite: all collision, edge clearance, and net integrity checks PASSED cleanly!');
+console.log('OpenBreadboard DRC test suite: all collision, edge clearance, and net integrity checks PASSED cleanly!');

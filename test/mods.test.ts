@@ -76,16 +76,18 @@ async function run() {
   {
     await rejects(() => parseManifest('{nope'), /not valid JSON/, 'bad JSON');
     await rejects(() => parseManifest(JSON.stringify({
-      format: 'deadboard-mod/1', id: 'Bad Id!', name: 'x', homepage: 'http://insecure',
+      format: 'openbreadboard-mod/1', id: 'Bad Id!', name: 'x', homepage: 'http://insecure',
       boards: [{ file: 'a.exe' }, { file: 'b.kicad_pcb' }, { file: 'x/b.kicad_pcb' }, { file: 'c.brd', schematic: 'c.docx' }],
     })), /"id".*"license".*"homepage".*boards\[0\]\.file.*boards\[2\]\.id "b" is used twice.*boards\[3\]\.schematic/, 'all errors listed');
-    const m = parseManifest(JSON.stringify({ format: 'deadboard-mod/1', id: 'ok-mod', name: 'OK', license: 'MIT', boards: [{ file: './Boards/My Board.kicad_pcb', difficulty: 3.6 }] }));
+    const m = parseManifest(JSON.stringify({ format: 'openbreadboard-mod/1', id: 'ok-mod', name: 'OK', license: 'MIT', boards: [{ file: './Boards/My Board.kicad_pcb', difficulty: 3.6 }] }));
     assert(m.boards[0].id === 'my-board' && m.boards[0].file === 'Boards/My Board.kicad_pcb' && m.boards[0].difficulty === 4, 'defaults: id from file name, path cleaned, difficulty rounded');
     assert(m.version === '1.0.0' && m.author === 'anonymous', 'defaults: version and author');
+    const legacy = parseManifest(JSON.stringify({ format: 'deadboard-mod/1', id: 'legacy-mod', name: 'Legacy', license: 'MIT', boards: [{ file: 'board-b.kicad_pcb' }] }));
+    assert(legacy.id === 'legacy-mod', 'legacy deadboard-mod/1 manifests remain accepted');
   }
 
   // ---- the example mod, from its folder ----
-  const FLAG = 'DEAD{n1ght_l1ght_c0ld_j01nt}';
+  const FLAG = 'PCB{n1ght_l1ght_c0ld_j01nt}';
   {
     const mod = await loadMod(folderSource(MOD));
     assert(mod.warnings.length === 0, `no warnings (${mod.warnings.join('; ')})`);
@@ -100,7 +102,7 @@ async function run() {
     assert(part('R1').value === 68 && !part('R1').valueGuessed, 'BOM set R1 = 68 Ω (the KiCad file has "~")');
     assert(part('R2').state.populated === false, 'BOM DNP: R2 not fitted');
     assert(part('D1').kind === 'led' && part('BT1').kind === 'battery' && part('SW1').kind === 'switch', 'part kinds');
-    assert(sb.meta.license === 'CC0-1.0' && sb.meta.author === 'DEADBOARD' && /Starter kit/.test(sb.meta.credits ?? ''), 'attribution from the mod');
+    assert(sb.meta.license === 'CC0-1.0' && sb.meta.author === 'OpenBreadboard' && /Starter kit/.test(sb.meta.credits ?? ''), 'attribution from the mod');
     assert(sb.objectives.length === 2, 'objectives from mod.json');
     assert((await verifyScenario(sb)).allPassed, 'the sandbox board works: D1 on with SW1, off without');
     assert(sandbox.schematic?.mime === 'image/svg+xml' && (await sandbox.schematic.read()).length > 500, 'schematic attached');
